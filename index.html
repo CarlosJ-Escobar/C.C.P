@@ -1,189 +1,21 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Plataforma CCP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
-<style>
-/* Barra lateral azul noche fija + área de trabajo clara; cada módulo ocupa el área de trabajo */
-:root{
-  --nav:#1b2441;--nav-2:#2a3656;--nav-fg:#c3cadb;--nav-hi:#ffffff;
-  --bg:#f3f5f9;--card:#ffffff;--fg:#1a2033;--mut:#626b82;--line:#dfe3ec;
-  --acc:#2f5bd0;--acc-fg:#ffffff;--acc-soft:#e7edfc;--danger:#b3303b;--ok:#17704a;--warn-bg:#fff2d1;--warn-fg:#6d4a00;
-  --h-y:#ffe98a;--h-g:#bfedb5;--h-b:#bfe0fb;--h-p:#fbc9de;--h-o:#ffd3a8;
-  --c-culto:#2f5bd0;--c-reunion:#7a4bc2;--c-actividad:#17806a;--c-otro:#a35a12;--c-cumple:#b8336a;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --serif:"Source Serif 4",Georgia,serif;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --nav:#131a30;--nav-2:#1f2944;
-  --bg:#0e1220;--card:#171d2e;--fg:#e6e9f2;--mut:#9aa3ba;--line:#2a3248;
-  --acc:#7c9cf5;--acc-fg:#0e1220;--acc-soft:#202b4a;--danger:#ff8a92;--ok:#6bd3a5;--warn-bg:#3a2e0c;--warn-fg:#ffdf8a;
-  --h-y:#5c4e0a;--h-g:#1f4d26;--h-b:#163f61;--h-p:#5c2540;--h-o:#60370f;
-  --c-culto:#7c9cf5;--c-reunion:#b794ee;--c-actividad:#5fcbb3;--c-otro:#e8a45c;--c-cumple:#f084b0;
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --nav:#131a30;--nav-2:#1f2944;
-  --bg:#0e1220;--card:#171d2e;--fg:#e6e9f2;--mut:#9aa3ba;--line:#2a3248;
-  --acc:#7c9cf5;--acc-fg:#0e1220;--acc-soft:#202b4a;--danger:#ff8a92;--ok:#6bd3a5;--warn-bg:#3a2e0c;--warn-fg:#ffdf8a;
-  --h-y:#5c4e0a;--h-g:#1f4d26;--h-b:#163f61;--h-p:#5c2540;--h-o:#60370f;
-  --c-culto:#7c9cf5;--c-reunion:#b794ee;--c-actividad:#5fcbb3;--c-otro:#e8a45c;--c-cumple:#f084b0;
-  color-scheme:dark}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.app{display:flex;height:100%;min-height:0}
-/* barra lateral */
-.side{width:248px;flex:none;background:var(--nav);color:var(--nav-fg);display:flex;flex-direction:column;transition:width .2s}
-.brand{padding:18px 20px 10px;font-weight:700;color:var(--nav-hi);letter-spacing:.14em;font-size:13px;white-space:nowrap}
-.side nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 0}
-.nitem{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;padding:12px 20px;text-align:left;font-weight:600;white-space:nowrap}
-.nitem:hover,.nitem.on{color:var(--nav-hi)}
-.nitem.on{background:var(--nav-2)}
-.nitem .lbl{flex:1}
-.nitem .plus{font-size:18px;line-height:1;font-weight:500}
-.sub{display:grid}
-.sub button{background:none;border:0;color:inherit;text-align:left;padding:8px 20px 8px 50px;white-space:nowrap}
-.sub button:hover,.sub button.on{color:var(--nav-hi)}
-.sub button.on{font-weight:600}
-.collapse{border:0;background:var(--nav-2);color:var(--nav-hi);height:48px;display:grid;place-items:center}
-.collapse svg{transition:transform .2s}
-.mini .side{width:60px}
-.mini .side .lbl,.mini .side .plus,.mini .side .sub,.mini .brand span{display:none}
-.mini .brand{padding-inline:0;text-align:center}
-.mini .brand::after{content:"C"}
-.mini .nitem{justify-content:center;padding-inline:0}
-.mini .collapse svg{transform:rotate(180deg)}
-.scrim{display:none}
-/* principal */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
-.top{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--line);background:var(--card);min-height:56px;flex-wrap:wrap}
-.top h1{font-size:18px;margin:0;font-weight:600;flex:1;min-width:0}
-.btn.burger{display:none}
-.state{font-size:12px;color:var(--mut)}
-.banner{background:var(--warn-bg);color:var(--warn-fg);padding:8px 22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.view{flex:1;overflow:auto;min-height:0;padding-block:20px 40px;padding-left:22px;padding-right:max(22px,env(safe-area-inset-right,0px))}
-@media (max-width:760px){
-  .side{position:fixed;inset:0 auto 0 0;z-index:30;transform:translateX(-100%);transition:transform .2s;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-  .open .side{transform:none}
-  .open .scrim{display:block;position:fixed;inset:0;background:#0008;z-index:20}
-  .mini .side{width:248px}
-  .mini .side .lbl,.mini .side .plus,.mini .brand span{display:inline}
-  .mini .side .sub{display:grid}
-  .mini .nitem{justify-content:flex-start;padding-inline:20px}
-  .mini .brand{padding-inline:20px;text-align:left}.mini .brand::after{content:none}
-  .btn.burger{display:inline-flex}
-  .mini .collapse svg{transform:none}
-  #uq,#q{flex-basis:100%}
-  .top{padding-inline:16px}
-  .view{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-}
-/* piezas comunes */
-.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;font-weight:500;white-space:nowrap}
-.btn:hover{border-color:var(--acc)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
-.btn.dan{color:var(--danger)}
-.btn.sm{padding:3px 8px;font-size:12px}
-.btn:disabled{opacity:.45;cursor:default}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.grow{flex:1;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.card h2{font-size:14px;margin:0 0 10px;font-weight:600}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
-.mut{color:var(--mut)}
-.empty{padding:28px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:8px}
-input[type=text],input[type=search],input[type=date],input[type=time],input[type=email],input[type=tel],input[type=number],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;max-width:100%;min-width:0}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.form label,.form .field{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--mut);min-width:0}
-.form label>*,.form .field>*{font-size:14px;font-weight:400;color:var(--fg);width:100%}
-.form .full{grid-column:1/-1}
-.form label.chk{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px;color:var(--fg)}
-.form label.chk>.mut{color:var(--mut)}
-.form label.chk>*{width:auto}
-@media (max-width:520px){.form{grid-template-columns:1fr}}
-.err{color:var(--danger);font-weight:500}
-.warn{background:var(--warn-bg);color:var(--warn-fg);border-radius:6px;padding:8px 10px}
-.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-size:12px;color:var(--mut);font-weight:600}
-tr:last-child td{border-bottom:0}
-.num{text-align:right}
-.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;background:var(--acc-soft)}
-.back{position:fixed;inset:0;background:#0009;z-index:40;display:grid;place-items:center;padding:16px}
-.modal{background:var(--card);border-radius:12px;width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;min-height:0}
-.modal header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.modal header h2{margin:0;font-size:16px;flex:1}
-.modal .body{padding:18px;overflow:auto}
-.modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;z-index:60;max-width:90%}
-/* biblia */
-.reader{max-width:680px;margin:0 auto}
-.reader.dual{max-width:1100px}
-.bbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
-.cols{display:grid;gap:36px;grid-template-columns:1fr}
-.dual .cols{grid-template-columns:1fr 1fr}
-@media (max-width:760px){.dual .cols{grid-template-columns:1fr}}
-.chap{font-family:var(--serif);line-height:1.85;min-width:0}
-.chap .ttl{text-align:center;margin-bottom:12px}
-.chap .ttl b{display:block;font-size:20px;font-weight:600}
-.chap .ttl i{display:block;font-style:normal;font-size:64px;line-height:1.1;font-weight:600}
-.chap .ttl small{font-family:var(--sans);color:var(--mut)}
-.v{cursor:pointer;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.v sup{font-family:var(--sans);font-size:.55em;color:var(--mut);margin-right:3px}
-.v.sel{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:2px}
-.v.saved sup::before{content:"★ ";color:var(--acc)}
-.hy{background:var(--h-y)}.hg{background:var(--h-g)}.hb{background:var(--h-b)}.hp{background:var(--h-p)}.ho{background:var(--h-o)}
-.vbar{position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:18px;box-shadow:0 8px 24px #0003}
-.dot{width:28px;height:28px;border-radius:50%;border:1px solid var(--line)}
-.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-bottom:12px}
-.books button,.chs button,.pick{border:1px solid transparent;background:none;border-radius:6px;padding:7px 8px;text-align:left}
-.books button:hover,.chs button:hover,.pick:hover,.books button.on,.chs button.on,.pick.on{background:var(--acc-soft)}
-.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px}
-.chs button{text-align:center;border-color:var(--line)}
-.hit{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;font-family:var(--serif);font-size:15px}
-.hit b{font-family:var(--sans);font-size:12px;display:block;color:var(--acc)}
-mark{background:var(--h-y);color:inherit}
-.votd{font-family:var(--serif);font-size:19px;line-height:1.6;margin:0 0 8px}
-/* calendario */
-.cal{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;height:100%;min-height:520px}
-.cal>aside{display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto}
-.calmain{display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{border:0;background:var(--card);padding:6px 12px}
-.seg button.on{background:var(--acc);color:var(--acc-fg)}
-.mm{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
-.mm button{border:0;background:none;padding:3px 0;border-radius:99px}
-.mm button.o{color:var(--mut)}.mm button.t{background:var(--acc);color:var(--acc-fg)}.mm button.s:not(.t){background:var(--acc-soft)}
-.month{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(76px,1fr));background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;min-height:0}
-.dow{padding:6px;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);text-align:center}
-.day{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px;min-width:0;cursor:pointer;overflow:hidden}
-.day.o{color:var(--mut);background:var(--bg)}
-.day .n{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;font-size:12px}
-.day.t .n{background:var(--acc);color:var(--acc-fg)}
-.ev{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--k);background:color-mix(in srgb,var(--k) 16%,var(--card));border-radius:4px;padding:1px 5px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px}
-.week{flex:1;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:0;position:relative}
-.whead{position:sticky;top:0;background:var(--card);z-index:3;display:grid;border-bottom:1px solid var(--line)}
-.whead>div{padding:5px 3px;border-left:1px solid var(--line);min-width:0;text-align:center}
-.whead b{display:block;font-size:18px;font-weight:600}
-.wbody{display:grid;position:relative}
-.hours div{height:44px;font-size:11px;color:var(--mut);text-align:right;padding-right:6px}
-.col{position:relative;border-left:1px solid var(--line);height:1056px;background:repeating-linear-gradient(to bottom,transparent 0 43px,var(--line) 43px 44px);min-width:0;user-select:none}
-.col .ev{position:absolute;margin:0;white-space:normal;line-height:1.25;padding:3px 5px;cursor:grab}
-.sel-box{position:absolute;left:2px;right:2px;background:var(--acc-soft);border:1px solid var(--acc);border-radius:4px;pointer-events:none}
-@media (max-width:900px){.cal{grid-template-columns:minmax(0,1fr);height:auto}.cal>aside{display:none}.month{min-height:560px}.week{height:70vh;flex:none}}
-.people{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
-.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
-.stats .card b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link rel="stylesheet" href="styles.css">
 
+
+</head>
+<body>
 <div class="app" id="app">
   <div class="scrim" data-act="menu"></div>
   <aside class="side">
-    <div class="brand"><span>CCP</span></div>
+    <div class="brand"><img class="logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"></div>
     <nav id="nav" aria-label="Módulos"></nav>
     <button class="collapse" data-act="collapse" aria-label="Contraer o expandir el menú"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   </aside>
@@ -192,6 +24,7 @@ mark{background:var(--h-y);color:inherit}
       <button class="btn burger" data-act="menu" aria-label="Abrir menú">☰</button>
       <h1 id="title">Inicio</h1>
       <span class="state" id="state">Conectando…</span>
+      <select id="who" aria-label="Probar la plataforma como"></select>
       <button class="btn sm" data-act="demo" id="demoBtn">Ver con datos de ejemplo</button>
     </div>
     <div class="banner" id="banner" hidden></div>
@@ -219,8 +52,8 @@ const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',ma
 const today=()=>iso(new Date());
 
 /* ---------- datos ---------- */
-const COLS=['usuarios','eventos','ofrendas'];
-const real={usuarios:{},eventos:{},ofrendas:{}};
+const COLS=['usuarios','eventos','ofrendas','config'];
+const real={usuarios:{},eventos:{},ofrendas:{},config:{}};
 let demo=null, db=null, dl=null, canWrite=true, uidViewer=null;
 const S=()=>demo||real;
 const list=c=>Object.entries(S()[c]).map(([id,v])=>({...v,id}));
@@ -229,7 +62,7 @@ async function save(c,id,obj){
   if(demo){demo[c][id]=body;refresh();return true}
   if(!db){real[c][id]=body;refresh();return true}
   try{await db.collection(c).doc(id).set(body);real[c][id]=body;refresh();return true}
-  catch(e){toast('No se pudo guardar. Revisa que tengas permiso de editor y la conexión.');return false}
+  catch(e){toast('No se pudo guardar. Revisa tus permisos y la conexión.');return false}
 }
 async function remove(c,id){
   if(demo||!db){delete S()[c][id];refresh();return}
@@ -240,7 +73,7 @@ function demoData(){
   const t=new Date(), d=n=>iso(addD(t,n)), sun=addD(t,(7-t.getDay())%7);
   const u=(n,a,doc,rol,nac)=>({nombres:n,apellidos:a,tipoDoc:'CC',documento:doc,rol,estado:'Activo',nacimiento:nac,telefono:'',correo:'',direccion:'',consent:true});
   const bm=pad(t.getMonth()+1);
-  return {usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Miembro','2001-03-08')},
+  return {config:{},usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor/Pastora','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Voluntario','2001-03-08')},
   eventos:{e1:{titulo:'Servicio dominical (ejemplo)',fecha:iso(sun),inicio:'09:00',fin:'11:00',repetir:'semanal',categoria:'culto',lugar:'Auditorio',encargados:['a'],participantes:['b','c'],nota:''},
     e2:{titulo:'Reunión de líderes (ejemplo)',fecha:d(1),inicio:'19:00',fin:'20:30',repetir:'no',categoria:'reunion',lugar:'Sala 2',encargados:['b'],participantes:['a'],nota:''},
     e3:{titulo:'Ensayo de alabanza (ejemplo)',fecha:d(3),inicio:'18:00',fin:'20:00',repetir:'semanal',categoria:'actividad',lugar:'Auditorio',encargados:['c'],participantes:[],nota:''}},
@@ -253,22 +86,74 @@ function setState(){
   b.textContent=demo?'Estás viendo datos inventados de ejemplo. Nada de lo que hagas aquí se guarda.':'';
 }
 
+/* ---------- roles y permisos ---------- */
+const ROLES=['Pastor/Pastora','Líder','Voluntario','Visitante'];
+const RID={'Pastor/Pastora':'pastor','Líder':'lider','Voluntario':'voluntario','Visitante':'visitante'};
+const normRol=r=>RID[r]?r:r==='Pastor'?'Pastor/Pastora':'Visitante';
+const PERMS=[
+ ['biblia_ver','Biblia','Leer y buscar'],
+ ['calendario_ver','Calendario','Ver eventos'],
+ ['calendario_editar','Calendario','Agendar, editar y eliminar eventos'],
+ ['ofrendas_ver','Ofrendas','Ver movimientos'],
+ ['ofrendas_editar','Ofrendas','Registrar y eliminar movimientos'],
+ ['usuarios_ver','Usuarios','Ver el directorio'],
+ ['usuarios_editar','Usuarios','Registrar, editar, eliminar y exportar']
+];
+const DEF={
+ pastor:['biblia_ver','calendario_ver','calendario_editar','ofrendas_ver','ofrendas_editar','usuarios_ver','usuarios_editar'],
+ lider:['biblia_ver','calendario_ver','calendario_editar','usuarios_ver','usuarios_editar'],
+ voluntario:['biblia_ver','calendario_ver'],
+ visitante:['biblia_ver','calendario_ver']
+};
+/* los permisos solo los cambia el administrador del sistema (dueño de la plataforma) */
+const roleHas=(rid,k)=>{const c=S().config.roles?.[rid]?.[k];return typeof c==='boolean'?c:DEF[rid].includes(k)};
+const overrides=id=>S().config.personas?.[id]||{};
+const userHas=(u,id,k)=>{const o=overrides(id)[k];return typeof o==='boolean'?o:roleHas(RID[normRol(u.rol)],k)};
+let owner=!window.claude;
+/* sesión de prueba: '' = administrador, 'r:lider' = vista de un rol, 'u:ID' = una persona */
+let who='';
+function session(){
+  if(who.startsWith('u:')){const u=S().usuarios[who.slice(2)];if(u)return{u,id:who.slice(2),rid:RID[normRol(u.rol)]}}
+  if(who.startsWith('r:'))return{rid:who.slice(2)};
+  return owner?{admin:true}:{rid:canWrite?'lider':'visitante'};
+}
+function can(k){
+  const x=session();if(x.admin)return true;
+  if(k==='permisos')return false;
+  const has=q=>x.u?userHas(x.u,x.id,q):roleHas(x.rid,q);
+  return has(k)&&(!k.endsWith('_editar')||has(k.replace('_editar','_ver')));
+}
+const isTop=()=>{const x=session();return !!(x.admin||x.rid==='pastor')};
+const canEditUser=u=>can('usuarios_editar')&&(isTop()||normRol(u.rol)!=='Pastor/Pastora');
+function drawWho(){
+  const el=$('#who');el.hidden=!owner;
+  if(who.startsWith('u:')&&!S().usuarios[who.slice(2)])who='';
+  const o=(v,t)=>`<option value="${esc(v)}" ${who===v?'selected':''}>${esc(t)}</option>`;
+  const us=list('usuarios').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
+  el.innerHTML=o('','Sesión: Administrador')+`<optgroup label="Probar como rol">${ROLES.map(x=>o('r:'+RID[x],'Rol: '+x)).join('')}</optgroup>`+(us.length?`<optgroup label="Probar como persona">${us.map(u=>o('u:'+u.id,fullName(u)+' · '+normRol(u.rol))).join('')}</optgroup>`:'');
+}
+
 /* ---------- iconos y navegación ---------- */
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',coin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .6 3.2 2.6 3.5 5"/>'};
+IC.lock='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>';
 const icon=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
 const MODS=[
  {id:'inicio',t:'Inicio',i:'home'},
  {id:'biblia',t:'Biblia',i:'book',sub:[['biblia','Leer'],['biblia-buscar','Buscar'],['biblia-marcados','Mis marcados']]},
  {id:'ofrendas',t:'Ofrendas',i:'coin',sub:[['ofrendas','Movimientos'],['ofrendas-nueva','Registrar movimiento']]},
  {id:'calendario',t:'Calendario',i:'cal',sub:[['calendario','Ver calendario'],['calendario-nuevo','Nuevo evento']]},
- {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario']]}
+ {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario']]},
+ {id:'permisos',t:'Roles y permisos',i:'lock',sub:[['permisos','Permisos por rol'],['permisos-persona','Permisos por persona']]}
 ];
-let route='inicio', openMods={};
+const NEED={'ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar'};
+const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',permisos:'permisos'};
+const allowed=r=>{const m=MODNEED[r.split('-')[0]];return (!m||can(m))&&(!NEED[r]||can(NEED[r]))};
+let route='inicio', openMods={}, fresh='';
 const modOf=r=>MODS.find(m=>m.id===r.split('-')[0])||MODS[0];
 function drawNav(){
   const cur=modOf(route).id;
-  $('#nav').innerHTML=MODS.map(m=>`<button class="nitem ${cur===m.id?'on':''}" data-mod="${m.id}" title="${m.t}" ${m.sub?`aria-expanded="${!!openMods[m.id]}"`:''}>${icon(m.i)}<span class="lbl">${m.t}</span>${m.sub?`<span class="plus">${openMods[m.id]?'−':'+'}</span>`:''}</button>`+
-    (m.sub&&openMods[m.id]?`<div class="sub">${m.sub.map(s=>`<button data-go="${s[0]}" class="${route===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`:'')).join('');
+  $('#nav').innerHTML=MODS.filter(m=>allowed(m.id)).map(m=>`<button class="nitem ${cur===m.id?'on':''}" data-mod="${m.id}" title="${m.t}" ${m.sub?`aria-expanded="${!!openMods[m.id]}"`:''}>${icon(m.i)}<span class="lbl">${m.t}</span>${m.sub?`<span class="plus">${openMods[m.id]?'−':'+'}</span>`:''}</button>`+
+    (m.sub&&openMods[m.id]?`<div class="sub ${fresh===m.id?'anim':''}">${m.sub.filter(s=>allowed(s[0])).map(s=>`<button data-go="${s[0]}" class="${route===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`:'')).join('');
 }
 function go(r){if(location.hash==='#'+r)show(r);else location.hash=r}
 function show(r){
@@ -277,18 +162,27 @@ function show(r){
   $('#app').classList.remove('open');
   $('#title').textContent=m.t;
   let action=null;
+  const ok=allowed(r);
   if(r==='ofrendas-nueva'){route='ofrendas';action=()=>ofForm()}
   if(r==='usuarios-nuevo'){route='usuarios';action=()=>userForm()}
   if(r==='calendario-nuevo'){route='calendario';action=()=>eventForm()}
+  if(!ok)action=null;
   drawNav();$('#view').scrollTop=0;
-  render();
+  render();enter();
   if(action)action();
 }
+function enter(){const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}
 function render(){
   const v=$('#view');
-  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios}[route]||vInicio)(v);
+  if(!allowed(route.split('-')[0])){v.innerHTML='<div class="empty">Este rol no tiene acceso a este módulo.</div>';return}
+  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
 }
 function refresh(){
+  drawWho();drawNav();
+  if(!allowed(route.split('-')[0]))return render();
+  if(!$('#view').firstElementChild||$('#view>.empty:only-child'))return render();
+  if(route==='permisos'){if(!dirty)render();return}
+  if(route==='permisos-persona')return drawPeople();
   if(route==='usuarios')drawUsers();else if(route==='ofrendas')drawOf();else if(route==='calendario')drawCal();else if(route==='inicio')vInicio($('#view'));
 }
 
@@ -308,7 +202,7 @@ function confirmDel(text,fn){
   $('#yes',m).onclick=()=>{closeModal();fn()};
 }
 function copy(text){
-  const fail=()=>modal('Copiar texto',`<textarea style="width:100%;height:160px" id="cp" readonly>${esc(text)}</textarea><p class="mut">Selecciona el texto y cópialo.</p>`);
+  const fail=()=>modal('Copiar texto',`<textarea class="copybox" id="cp" readonly>${esc(text)}</textarea><p class="mut">Selecciona el texto y cópialo.</p>`);
   try{navigator.clipboard.writeText(text).then(()=>toast('Copiado'),fail)}catch(e){fail()}
 }
 
@@ -375,14 +269,14 @@ async function drawChapter(){
     const vs=data[n][B.b]?.[B.c-1]||[];
     return `<article class="chap" style="font-size:${B.size}px" lang="${ver(id).l}"><div class="ttl"><b>${esc(bname(B.b,id))}</b><i>${B.c}</i><small>${esc(ver(id).n)}</small></div><p>${vs.map((t,i)=>{
       if(!t)return'';const k=B.b+'.'+B.c+'.'+(i+1),m=marks[k]||{};
-      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut" style="font:12px var(--sans)">${esc(ver(id).lic)}. Texto de la colección Open Bibles, convertido de formato; se omiten notas y títulos.</p></article>`}).join('');
+      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut lic">${esc(ver(id).lic)}. Texto de la colección Open Bibles, convertido de formato; se omiten notas y títulos.</p></article>`}).join('');
   if(flash){const el=$(`.v[data-n="${flash}"]`,c);if(el){sel.add(el.dataset.k);paintSel();el.scrollIntoView({block:'center'})}flash=0}
 }
 function paintSel(){
   $$('#cols .v').forEach(e=>e.classList.toggle('sel',sel.has(e.dataset.k)));
   const bar=$('#vbar');if(!bar)return;
   if(!sel.size){bar.innerHTML='';return}
-  bar.innerHTML=`<div class="vbar"><div class="row"><b class="grow">${esc(selRef())}</b><button class="btn sm" data-b="clear">Cerrar</button></div><div class="row" style="margin-top:8px">
+  bar.innerHTML=`<div class="vbar"><div class="row"><b class="grow">${esc(selRef())}</b><button class="btn sm" data-b="clear">Cerrar</button></div><div class="row mt8">
   ${['y','g','b','p','o'].map((c,i)=>`<button class="dot h${c}" data-hl="${c}" aria-label="Resaltar en ${['amarillo','verde','azul','rosado','naranja'][i]}"></button>`).join('')}
   <button class="btn sm" data-b="unhl">Quitar color</button><button class="btn sm" data-b="save">★ Guardar</button><button class="btn sm" data-b="copy">Copiar</button><button class="btn sm" data-b="all">Ver en todas las versiones</button></div></div>`;
 }
@@ -412,7 +306,7 @@ async function readerClick(e){
   if(a==='all'){
     const nums=selNums(),ref=selRef();
     const m=modal(ref,'<div id="allv" class="mut">Cargando versiones…</div>');
-    const rows=await Promise.all(VERS.map(x=>load(x.id).then(d=>`<p><b>${x.ab}</b><br><span style="font:16px/1.6 var(--serif)">${esc(nums.map(n=>d[B.b]?.[B.c-1]?.[n-1]||'').join(' '))}</span></p>`).catch(()=>`<p><b>${x.ab}</b><br>No se pudo cargar.</p>`)));
+    const rows=await Promise.all(VERS.map(x=>load(x.id).then(d=>`<p><b>${x.ab}</b><br><span class="quote">${esc(nums.map(n=>d[B.b]?.[B.c-1]?.[n-1]||'').join(' '))}</span></p>`).catch(()=>`<p><b>${x.ab}</b><br>No se pudo cargar.</p>`)));
     const t=$('#allv',m);if(t){t.className='';t.innerHTML=rows.join('')}
   }
 }
@@ -426,8 +320,8 @@ async function step(d){
 }
 async function pickBook(){
   let data;try{data=await load(B.v)}catch(e){return toast('No se pudo cargar la versión.')}
-  const m=modal('Libro y capítulo','<input type="search" id="bf" placeholder="Buscar libro" style="width:100%;margin-bottom:12px"><div id="bl"></div>');
-  const books=()=>{const q=norm($('#bf',m).value);$('#bl',m).innerHTML=[['Antiguo Testamento',0,39],['Nuevo Testamento',39,66]].map(([t,a,z])=>{const h=CODES.slice(a,z).filter(c=>norm(bname(c,B.v)).includes(q));return h.length?`<h3 style="font-size:12px" class="mut">${t}</h3><div class="books">${h.map(c=>`<button data-bk="${c}" class="${c===B.b?'on':''}">${esc(bname(c,B.v))}</button>`).join('')}</div>`:''}).join('')||'<p class="mut">Ningún libro coincide.</p>'};
+  const m=modal('Libro y capítulo','<input type="search" id="bf" placeholder="Buscar libro" class="wide mb14"><div id="bl"></div>');
+  const books=()=>{const q=norm($('#bf',m).value);$('#bl',m).innerHTML=[['Antiguo Testamento',0,39],['Nuevo Testamento',39,66]].map(([t,a,z])=>{const h=CODES.slice(a,z).filter(c=>norm(bname(c,B.v)).includes(q));return h.length?`<h3 class="mut sec">${t}</h3><div class="books">${h.map(c=>`<button data-bk="${c}" class="${c===B.b?'on':''}">${esc(bname(c,B.v))}</button>`).join('')}</div>`:''}).join('')||'<p class="mut">Ningún libro coincide.</p>'};
   books();$('#bf',m).addEventListener('input',books);
   $('#bl',m).addEventListener('click',e=>{
     const bk=e.target.closest('[data-bk]')?.dataset.bk, ch=e.target.closest('[data-ch]');
@@ -436,7 +330,7 @@ async function pickBook(){
   });
 }
 function pickVersion(fn,current,exclude){
-  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 style="font-size:12px" class="mut">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}" style="display:block;width:100%"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">RVR1960, NVI, NTV, LBLA y otras versiones tienen derechos de autor y requieren licencia antes de poder incluirlas.</p>');
+  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 class="mut sec">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">RVR1960, NVI, NTV, LBLA y otras versiones tienen derechos de autor y requieren licencia antes de poder incluirlas.</p>');
   m.addEventListener('click',e=>{const id=e.target.closest('[data-v]')?.dataset.v;if(id){closeModal();fn(id)}});
 }
 let speaking=false;
@@ -454,7 +348,7 @@ function openRef(b,c,v){B.b=b;B.c=c;flash=v||0;saveB();go('biblia')}
 
 let lastQ='',lastScope='all';
 function vBuscar(v){
-  v.innerHTML=`<div class="reader"><form id="sf" class="row" style="margin-bottom:14px"><input type="search" id="q" class="grow" placeholder="Palabra, frase o cita (ej. Juan 3:16)" value="${esc(lastQ)}"><select id="sv" aria-label="Versión">${VERS.map(x=>`<option value="${x.id}" ${x.id===B.v?'selected':''}>${x.ab}</option>`).join('')}</select><select id="sc" aria-label="Alcance"><option value="all">Toda la Biblia</option><option value="ot">Antiguo Testamento</option><option value="nt">Nuevo Testamento</option></select><button class="btn pri">Buscar</button></form><div id="res"><div class="empty">Escribe una palabra para buscarla en los 66 libros.</div></div></div>`;
+  v.innerHTML=`<div class="reader"><form id="sf" class="row mb14"><input type="search" id="q" class="grow" placeholder="Palabra, frase o cita (ej. Juan 3:16)" value="${esc(lastQ)}"><select id="sv" aria-label="Versión">${VERS.map(x=>`<option value="${x.id}" ${x.id===B.v?'selected':''}>${x.ab}</option>`).join('')}</select><select id="sc" aria-label="Alcance"><option value="all">Toda la Biblia</option><option value="ot">Antiguo Testamento</option><option value="nt">Nuevo Testamento</option></select><button class="btn pri">Buscar</button></form><div id="res"><div class="empty">Escribe una palabra para buscarla en los 66 libros.</div></div></div>`;
   $('#sc').value=lastScope;
   $('#sf').addEventListener('submit',e=>{e.preventDefault();search()});
   $('#sv').addEventListener('change',e=>{B.v=e.target.value;saveB();if(lastQ)search()});
@@ -494,36 +388,37 @@ async function vMarcados(v){
 }
 
 /* ---------- Usuarios ---------- */
-const ROLES=['Pastor/Pastora','Líder','Voluntario','Visitante'];
 const fullName=u=>`${u.nombres||''} ${u.apellidos||''}`.trim();
 const nameOf=id=>{const u=S().usuarios[id];return u?fullName(u):'Usuario eliminado'};
 let uq='',urole='';
 function vUsuarios(v){
-  v.innerHTML=`<div class="row" style="margin-bottom:14px"><input type="search" id="uq" class="grow" placeholder="Buscar por nombre, documento o correo" value="${esc(uq)}"><select id="ur" aria-label="Rol"><option value="">Todos los roles</option>${ROLES.map(r=>`<option ${r===urole?'selected':''}>${r}</option>`).join('')}</select><button class="btn" id="exp">Exportar CSV</button><button class="btn pri" id="nu">Registrar usuario</button></div><div id="ul"></div>`;
+  v.innerHTML=`<div class="row mb14"><input type="search" id="uq" class="grow" placeholder="Buscar por nombre, documento o correo" value="${esc(uq)}"><select id="ur" aria-label="Rol"><option value="">Todos los roles</option>${ROLES.map(r=>`<option ${r===urole?'selected':''}>${r}</option>`).join('')}</select>${can('usuarios_editar')?'<button class="btn" id="exp">Exportar CSV</button><button class="btn pri" id="nu">Registrar usuario</button>':''}</div><div id="ul"></div>`;
   $('#uq').addEventListener('input',e=>{uq=e.target.value;drawUsers()});
   $('#ur').addEventListener('change',e=>{urole=e.target.value;drawUsers()});
-  $('#nu').onclick=()=>userForm();$('#exp').onclick=exportUsers;
+  if($('#nu')){$('#nu').onclick=()=>userForm();$('#exp').onclick=exportUsers}
   $('#ul').addEventListener('click',e=>{const id=e.target.closest('[data-ed]')?.dataset.ed;if(id)userForm(id)});
   drawUsers();
 }
-const filteredUsers=()=>list('usuarios').filter(u=>(!urole||u.rol===urole)&&norm([fullName(u),u.documento,u.correo].join(' ')).includes(norm(uq))).sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
+const filteredUsers=()=>list('usuarios').filter(u=>(!urole||normRol(u.rol)===urole)&&norm([fullName(u),u.documento,u.correo].join(' ')).includes(norm(uq))).sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
 function drawUsers(){
   const el=$('#ul');if(!el)return;const us=filteredUsers();
-  el.innerHTML=us.length?`<div class="tbl"><table><thead><tr><th>Nombre</th><th>Documento</th><th>Rol</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(fullName(u))}</b></td><td>${esc(u.tipoDoc)} ${esc(u.documento)}</td><td><span class="tag">${esc(u.rol)}</span></td><td>${esc(u.telefono)||'—'}</td><td>${esc(u.correo)||'—'}</td><td>${esc(u.estado)}</td><td><button class="btn sm" data-ed="${esc(u.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:
+  el.innerHTML=us.length?`<div class="tbl"><table><thead><tr><th>Nombre</th><th>Documento</th><th>Rol</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(fullName(u))}</b></td><td>${esc(u.tipoDoc)} ${esc(u.documento)}</td><td><span class="tag">${esc(normRol(u.rol))}</span></td><td>${esc(u.telefono)||'—'}</td><td>${esc(u.correo)||'—'}</td><td>${esc(u.estado)}</td><td>${canEditUser(u)?`<button class="btn sm" data-ed="${esc(u.id)}">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:
     `<div class="empty">${list('usuarios').length?'Ningún usuario coincide con la búsqueda.':'Todavía no hay usuarios. Usa “Registrar usuario” para crear el primero.'}</div>`;
 }
 function userForm(id){
-  const u=id?S().usuarios[id]:{tipoDoc:'CC',rol:'Miembro',estado:'Activo'};if(!u)return;
+  const cur=id?S().usuarios[id]:{tipoDoc:'CC',rol:'Visitante',estado:'Activo'};if(!cur)return;
+  if(id?!canEditUser(cur):!can('usuarios_editar'))return toast('Este rol no puede editar ese usuario.');
+  const u={...cur,rol:normRol(cur.rol)};
   const f=(n,l,t='text',extra='')=>`<label>${l}<input type="${t}" name="${n}" id="f-${n}" value="${esc(u[n])}" ${extra}></label>`;
   const s=(n,l,o)=>`<label>${l}<select name="${n}" id="f-${n}">${o.map(x=>`<option ${u[n]===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
   const m=modal(id?'Editar usuario':'Registrar usuario',`<form class="form" id="uf" novalidate>
     ${f('nombres','Nombres *')}${f('apellidos','Apellidos *')}${s('tipoDoc','Tipo de documento',['CC','TI','CE','PA','RC'])}${f('documento','Número de documento *')}
-    ${f('nacimiento','Fecha de nacimiento','date')}${f('telefono','Teléfono','tel')}${f('correo','Correo','email')}${f('direccion','Dirección')}${s('rol','Rol',ROLES)}${s('estado','Estado',['Activo','Inactivo'])}
+    ${f('nacimiento','Fecha de nacimiento','date')}${f('telefono','Teléfono','tel')}${f('correo','Correo','email')}${f('direccion','Dirección')}${session().admin?s('rol','Rol',ROLES):`<label>Rol (solo lo cambia el administrador)<input type="text" id="f-rol" value="${esc(u.rol)}" disabled></label>`}${s('estado','Estado',['Activo','Inactivo'])}
     <label class="chk full"><input type="checkbox" name="consent" id="f-consent" ${u.consent?'checked':''}> La persona autoriza el tratamiento de sus datos personales (Ley 1581 de 2012) *</label>
-    <p class="err full" id="uerr" role="alert" style="margin:0"></p></form>`,
-    `${id?'<button class="btn dan" id="del" style="margin-right:auto">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Registrar'}</button>`);
+    <p class="err full m0" id="uerr" role="alert"></p></form>`,
+    `${id?'<button class="btn dan push" id="del">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Registrar'}</button>`);
   const submit=async()=>{
-    const fd=new FormData($('#uf',m)),o={};for(const [k,v] of fd)o[k]=v.trim();o.consent=$('#f-consent',m).checked;
+    const fd=new FormData($('#uf',m)),o={};for(const [k,v] of fd)o[k]=v.trim();o.consent=$('#f-consent',m).checked;if(!session().admin)o.rol=u.rol;
     const err=t=>{$('#uerr',m).textContent=t};
     if(!o.nombres||!o.apellidos||!o.documento)return err('Completa nombres, apellidos y número de documento.');
     if(o.correo&&!/^\S+@\S+\.\S+$/.test(o.correo))return err('El correo no tiene un formato válido.');
@@ -531,27 +426,84 @@ function userForm(id){
     const dup=list('usuarios').find(x=>x.id!==id&&(x.documento===o.documento||(o.correo&&norm(x.correo||'')===norm(o.correo))));
     if(dup)return err(`Ya existe un registro con ese documento o correo: ${fullName(dup)}.`);
     $('#ok',m).disabled=true;
-    if(await save('usuarios',id||uid(),o)){closeModal();toast(id?'Cambios guardados':'Usuario registrado')}else $('#ok',m).disabled=false;
+    if(await save('usuarios',id||uid(),{...(id?S().usuarios[id]:{}),...o})){closeModal();toast(id?'Cambios guardados':'Usuario registrado')}else $('#ok',m).disabled=false;
   };
   $('#ok',m).onclick=submit;$('#uf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
   if(id)$('#del',m).onclick=()=>confirmDel(`¿Eliminar a ${fullName(u)}? Esta acción no se puede deshacer.`,()=>remove('usuarios',id));
 }
 async function exportUsers(){
+  if(!can('usuarios_editar'))return;
   const us=filteredUsers();if(!us.length)return toast('No hay usuarios para exportar.');
   const keys=['nombres','apellidos','tipoDoc','documento','nacimiento','telefono','correo','direccion','rol','estado'];
   const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  const csv='﻿'+[keys.join(';'),...us.map(u=>keys.map(k=>q(u[k])).join(';'))].join('\r\n');
+  const csv='﻿'+[keys.join(';'),...us.map(u=>keys.map(k=>q(k==='rol'?normRol(u.rol):u[k])).join(';'))].join('\r\n');
   if(!dl)return copy(csv);
   try{await dl.save({filename:'usuarios-ccp.csv',data:csv})}catch(e){toast('No se descargó el archivo.')}
+}
+
+/* ---------- Roles y permisos ---------- */
+let dirty=false, person='';
+function vPermisos(v){
+  dirty=false;
+  v.innerHTML=`<p class="mut mt0">Marca lo que puede hacer cada rol. Solo tú, como administrador del sistema, puedes cambiarlo.</p>
+  <div class="tbl"><table class="perm"><thead><tr><th>Permiso</th>${ROLES.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([k,mod,t])=>`<tr><td><b>${mod}</b><br><span class="mut">${t}</span></td>${ROLES.map(x=>{const id=RID[x];return `<td><input type="checkbox" id="p-${id}-${k}" data-r="${id}" data-k="${k}" aria-label="${x}: ${mod}, ${t}" ${roleHas(id,k)?'checked':''}></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="row mt14"><button class="btn pri" id="psave" disabled>Guardar permisos</button><button class="btn" id="pdef">Restaurar recomendados</button></div>`;
+  const box=(r,k)=>$(`#p-${r}-${k}`,v);
+  const changed=()=>{dirty=true;$('#psave').disabled=false};
+  $('.perm',v).addEventListener('change',e=>{
+    const {r,k}=e.target.dataset;
+    if(k.endsWith('_editar')&&e.target.checked)box(r,k.replace('_editar','_ver')).checked=true;
+    if(k.endsWith('_ver')&&!e.target.checked){const x=box(r,k.replace('_ver','_editar'));if(x)x.checked=false}
+    changed();
+  });
+  $('#pdef').onclick=()=>{$$('.perm input',v).forEach(x=>x.checked=DEF[x.dataset.r].includes(x.dataset.k));changed()};
+  $('#psave').onclick=async()=>{
+    if(!can('permisos'))return;
+    const roles={};$$('.perm input',v).forEach(x=>(roles[x.dataset.r]??={})[x.dataset.k]=x.checked);
+    $('#psave').disabled=true;dirty=false;
+    if(await save('config','roles',roles))toast('Permisos guardados');else{dirty=true;$('#psave').disabled=false}
+  };
+}
+function vPersonas(v){
+  v.innerHTML=`<p class="mut mt0">Da o quita permisos a una persona sin cambiar los de su rol.</p><div class="row mb14"><select id="psel" class="grow" aria-label="Persona"></select></div><div id="pbody"></div>`;
+  $('#psel').onchange=e=>{person=e.target.value;drawPeople(true)};
+  drawPeople(true);
+}
+function drawPeople(force){
+  const sel=$('#psel');if(!sel)return;
+  const us=list('usuarios').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
+  if(person&&!S().usuarios[person])person='';
+  sel.innerHTML='<option value="">Elige una persona</option>'+us.map(u=>`<option value="${esc(u.id)}" ${u.id===person?'selected':''}>${esc(fullName(u))} · ${esc(normRol(u.rol))}${Object.keys(overrides(u.id)).length?' (con ajustes)':''}</option>`).join('');
+  const el=$('#pbody');
+  if(!force&&el.dataset.p===person&&el.dataset.dirty)return;
+  el.dataset.p=person;delete el.dataset.dirty;
+  const u=S().usuarios[person];
+  if(!u){el.innerHTML=`<div class="empty">${us.length?'Elige una persona para ver sus permisos.':'Primero registra personas en el módulo Usuarios.'}</div>`;return}
+  const rid=RID[normRol(u.rol)],mine=overrides(person);
+  el.innerHTML=`<div class="tbl"><table><thead><tr><th>Permiso</th><th>Para esta persona</th></tr></thead><tbody>${PERMS.map(([k,mod,t])=>{
+    const o=mine[k];
+    return `<tr><td><b>${mod}</b><br><span class="mut">${t}</span></td><td><select id="o-${k}" data-o="${k}" aria-label="${mod}: ${t}"><option value="">Según el rol (${roleHas(rid,k)?'permitido':'no permitido'})</option><option value="1" ${o===true?'selected':''}>Permitir</option><option value="0" ${o===false?'selected':''}>Negar</option></select></td></tr>`}).join('')}</tbody></table></div>
+  <p class="mut">Para editar o registrar algo, la persona también necesita poder verlo.</p><button class="btn pri" id="osave">Guardar permisos de la persona</button>`;
+  el.onchange=()=>{el.dataset.dirty=1};
+  $('#osave').onclick=async()=>{
+    if(!can('permisos')||!S().usuarios[person])return;
+    const permisos={};
+    $$('[data-o]',el).forEach(x=>{if(x.value)permisos[x.dataset.o]=x.value==='1'});
+    PERMS.forEach(([k])=>{if(k.endsWith('_editar')&&permisos[k])permisos[k.replace('_editar','_ver')]=true});
+    delete el.dataset.dirty;
+    const all={...(S().config.personas||{}),[person]:permisos};
+    if(!Object.keys(permisos).length)delete all[person];
+    if(await save('config','personas',all)){toast('Permisos guardados');drawPeople(true)}
+  };
 }
 
 /* ---------- Ofrendas ---------- */
 let ofMonth=today().slice(0,7);
 function vOfrendas(v){
-  v.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn" data-m="-1" aria-label="Mes anterior">‹</button><b id="om"></b><button class="btn" data-m="1" aria-label="Mes siguiente">›</button><span class="grow"></span><button class="btn pri" id="no">Registrar movimiento</button></div><div id="ol"></div><p class="mut">Esta es una versión base del módulo. Se ajustará cuando definas las reglas de las transacciones.</p>`;
+  v.innerHTML=`<div class="row mb14"><button class="btn" data-m="-1" aria-label="Mes anterior">‹</button><b id="om"></b><button class="btn" data-m="1" aria-label="Mes siguiente">›</button><span class="grow"></span>${can('ofrendas_editar')?'<button class="btn pri" id="no">Registrar movimiento</button>':''}</div><div id="ol"></div><p class="mut">Esta es una versión base del módulo. Se ajustará cuando definas las reglas de las transacciones.</p>`;
   $$('[data-m]',v).forEach(b=>b.onclick=()=>{const [y,m]=ofMonth.split('-').map(Number);ofMonth=iso(new Date(y,m-1+ +b.dataset.m,1)).slice(0,7);drawOf()});
-  $('#no').onclick=()=>ofForm();
-  $('#ol').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(id)confirmDel('¿Eliminar este movimiento?',()=>remove('ofrendas',id))});
+  if($('#no'))$('#no').onclick=()=>ofForm();
+  $('#ol').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(id&&can('ofrendas_editar'))confirmDel('¿Eliminar este movimiento?',()=>remove('ofrendas',id))});
   drawOf();
 }
 function drawOf(){
@@ -559,11 +511,12 @@ function drawOf(){
   $('#om').textContent=cap(fmt(pd(ofMonth+'-01'),{month:'long',year:'numeric'}));
   const rows=list('ofrendas').filter(o=>o.fecha?.startsWith(ofMonth)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const inc=rows.filter(o=>o.tipo!=='Egreso').reduce((s,o)=>s+(+o.monto||0),0),out=rows.filter(o=>o.tipo==='Egreso').reduce((s,o)=>s+(+o.monto||0),0);
-  el.innerHTML=`<div class="stats"><div class="card"><span class="mut">Ingresos del mes</span><b>${money(inc)}</b></div><div class="card"><span class="mut">Egresos del mes</span><b>${money(out)}</b></div><div class="card"><span class="mut">Saldo del mes</span><b style="color:var(${inc-out<0?'--danger':'--ok'})">${money(inc-out)}</b></div></div>`+
-  (rows.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Persona</th><th>Método</th><th class="num">Monto</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(o.fecha)}</td><td><span class="tag">${esc(o.tipo)}</span></td><td>${esc(o.concepto)||'—'}</td><td>${o.persona?esc(nameOf(o.persona)):'—'}</td><td>${esc(o.metodo)}</td><td class="num">${o.tipo==='Egreso'?'−':''}${money(+o.monto)}</td><td><button class="btn sm dan" data-del="${esc(o.id)}">Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay movimientos en este mes.</div>');
+  el.innerHTML=`<div class="stats"><div class="card"><span class="mut">Ingresos del mes</span><b>${money(inc)}</b></div><div class="card"><span class="mut">Egresos del mes</span><b>${money(out)}</b></div><div class="card"><span class="mut">Saldo del mes</span><b class="${inc-out<0?'neg':'pos'}">${money(inc-out)}</b></div></div>`+
+  (rows.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Persona</th><th>Método</th><th class="num">Monto</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(o.fecha)}</td><td><span class="tag">${esc(o.tipo)}</span></td><td>${esc(o.concepto)||'—'}</td><td>${o.persona?esc(nameOf(o.persona)):'—'}</td><td>${esc(o.metodo)}</td><td class="num">${o.tipo==='Egreso'?'−':''}${money(+o.monto)}</td><td>${can('ofrendas_editar')?`<button class="btn sm dan" data-del="${esc(o.id)}">Eliminar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay movimientos en este mes.</div>');
 }
 function ofForm(){
-  const m=modal('Registrar movimiento',`<form class="form" id="of"><label>Fecha<input type="date" name="fecha" id="o-f" value="${today()}"></label><label>Tipo<select name="tipo" id="o-t"><option>Ofrenda</option><option>Diezmo</option><option>Donación</option><option>Egreso</option></select></label><label>Monto (COP) *<input type="number" name="monto" id="o-m" min="1" step="1" inputmode="numeric"></label><label>Método<select name="metodo" id="o-me"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></label><label class="full">Persona (opcional)<select name="persona" id="o-p"><option value="">Sin asignar</option>${list('usuarios').map(u=>`<option value="${esc(u.id)}">${esc(fullName(u))}</option>`).join('')}</select></label><label class="full">Concepto<input type="text" name="concepto" id="o-c"></label><p class="err full" id="oerr" role="alert" style="margin:0"></p></form>`,'<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">Registrar</button>');
+  if(!can('ofrendas_editar'))return;
+  const m=modal('Registrar movimiento',`<form class="form" id="of"><label>Fecha<input type="date" name="fecha" id="o-f" value="${today()}"></label><label>Tipo<select name="tipo" id="o-t"><option>Ofrenda</option><option>Diezmo</option><option>Donación</option><option>Egreso</option></select></label><label>Monto (COP) *<input type="number" name="monto" id="o-m" min="1" step="1" inputmode="numeric"></label><label>Método<select name="metodo" id="o-me"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></label><label class="full">Persona (opcional)<select name="persona" id="o-p"><option value="">Sin asignar</option>${list('usuarios').map(u=>`<option value="${esc(u.id)}">${esc(fullName(u))}</option>`).join('')}</select></label><label class="full">Concepto<input type="text" name="concepto" id="o-c"></label><p class="err full m0" id="oerr" role="alert"></p></form>`,'<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">Registrar</button>');
   const submit=async()=>{
     const o=Object.fromEntries(new FormData($('#of',m)));o.monto=Math.round(+o.monto);
     if(!o.fecha||!(o.monto>0)){$('#oerr',m).textContent='Indica la fecha y un monto mayor que cero.';return}
@@ -588,14 +541,14 @@ function occursOn(e,day){
 function eventsOn(day){
   const out=list('eventos').filter(e=>occursOn(e,day)).map(e=>({...e,todoDia:!!e.todoDia}));
   const md=iso(day).slice(5);
-  list('usuarios').forEach(u=>{if(u.estado!=='Inactivo'&&u.nacimiento&&u.nacimiento.slice(5)===md)out.push({id:'bd-'+u.id,titulo:'Cumpleaños de '+fullName(u),categoria:'cumple',todoDia:true,auto:true,fecha:iso(day)})});
+  (can('usuarios_ver')?list('usuarios'):[]).forEach(u=>{if(u.estado!=='Inactivo'&&u.nacimiento&&u.nacimiento.slice(5)===md)out.push({id:'bd-'+u.id,titulo:'Cumpleaños de '+fullName(u),categoria:'cumple',todoDia:true,auto:true,fecha:iso(day)})});
   return out.filter(e=>!C.off[e.categoria]).sort((a,b)=>(b.todoDia-a.todoDia)||mins(a.inicio)-mins(b.inicio));
 }
 const kc=e=>`--k:var(--c-${CATS[e.categoria]?e.categoria:'otro'})`;
 const evBtn=(e,day,time=true)=>`<button class="ev" style="${kc(e)}" data-ev="${esc(e.id)}" data-day="${iso(day)}" title="${esc(e.titulo)}">${time&&!e.todoDia?esc(e.inicio)+' ':''}${esc(e.titulo)}</button>`;
 const weekStart=d=>addD(d,-d.getDay());
 function vCal(v){
-  v.innerHTML=`<div class="cal"><aside><button class="btn pri" data-c="new">Nuevo evento</button><div id="mini"></div><div id="cats"></div></aside><div class="calmain"><div class="row"><button class="btn" data-c="today">Hoy</button><button class="btn" data-c="prev" aria-label="Anterior">‹</button><button class="btn" data-c="next" aria-label="Siguiente">›</button><b id="ctitle" class="grow"></b><div class="seg" id="seg"></div><button class="btn pri" data-c="new">+ Evento</button></div><div id="cbody" style="flex:1;display:flex;flex-direction:column;min-height:0"></div></div></div>`;
+  v.innerHTML=`<div class="cal"><aside>${can('calendario_editar')?'<button class="btn pri" data-c="new">Nuevo evento</button>':''}<div id="mini"></div><div id="cats"></div></aside><div class="calmain"><div class="row"><button class="btn" data-c="today">Hoy</button><button class="btn" data-c="prev" aria-label="Anterior">‹</button><button class="btn" data-c="next" aria-label="Siguiente">›</button><b id="ctitle" class="grow"></b><div class="seg" id="seg"></div>${can('calendario_editar')?'<button class="btn pri" data-c="new">+ Evento</button>':''}</div><div id="cbody"></div></div></div>`;
   $('.cal',v).addEventListener('click',calClick);
   $('.cal',v).addEventListener('change',e=>{const k=e.target.dataset.cat;if(k){C.off[k]=!e.target.checked;drawCal()}});
   drawCal();
@@ -606,7 +559,7 @@ function drawCal(){
   $('#seg').innerHTML=[['dia','Día'],['semana','Semana'],['mes','Mes'],['agenda','Agenda']].map(([k,l])=>`<button data-view="${k}" class="${C.view===k?'on':''}">${l}</button>`).join('');
   const ms=weekStart(new Date(d.getFullYear(),d.getMonth(),1));
   $('#mini').innerHTML=`<div class="row"><b class="grow">${cap(fmt(d,{month:'long',year:'numeric'}))}</b><button class="btn sm" data-c="mprev" aria-label="Mes anterior">‹</button><button class="btn sm" data-c="mnext" aria-label="Mes siguiente">›</button></div><div class="mm">${'DLMMJVS'.split('').map(x=>`<span class="mut">${x}</span>`).join('')}${Array.from({length:42},(_,i)=>{const x=addD(ms,i),s=iso(x);return `<button data-pick="${s}" class="${x.getMonth()!==d.getMonth()?'o':''} ${s===t?'t':''} ${s===iso(d)?'s':''}">${x.getDate()}</button>`}).join('')}</div>`;
-  $('#cats').innerHTML='<b>Mis calendarios</b>'+Object.entries(CATS).map(([k,l])=>`<label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="cat-${k}" data-cat="${k}" ${C.off[k]?'':'checked'} style="accent-color:var(--c-${k})"> ${l}</label>`).join('');
+  $('#cats').innerHTML='<b>Mis calendarios</b>'+Object.entries(CATS).map(([k,l])=>`<label class="row nowrap"><input type="checkbox" id="cat-${k}" data-cat="${k}" ${C.off[k]?'':'checked'} class="k-${k}"> ${l}</label>`).join('');
   const title=$('#ctitle');
   const old=$('.week',body),keep=old&&old.dataset.v===C.view?old.scrollTop:null;
   if(C.view==='mes'){
@@ -615,15 +568,15 @@ function drawCal(){
   }else if(C.view==='agenda'){
     title.textContent='Próximos 30 días desde el '+fmt(d,{day:'numeric',month:'long'});
     const days=Array.from({length:30},(_,i)=>addD(d,i)).map(x=>[x,eventsOn(x)]).filter(x=>x[1].length);
-    body.innerHTML=days.length?days.map(([x,ev])=>`<div class="card" style="margin-bottom:10px"><h2>${cap(fmt(x,{weekday:'long',day:'numeric',month:'long'}))}</h2>${ev.map(e=>`<button class="ev" style="${kc(e)};white-space:normal;padding:6px 10px;font-size:14px" data-ev="${esc(e.id)}" data-day="${iso(x)}"><b>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)}</b> · ${esc(e.titulo)}${e.lugar?' · '+esc(e.lugar):''}</button>`).join('')}</div>`).join(''):'<div class="empty">No hay eventos en los próximos 30 días.</div>';
+    body.innerHTML=days.length?days.map(([x,ev])=>`<div class="card mb10"><h2>${cap(fmt(x,{weekday:'long',day:'numeric',month:'long'}))}</h2>${ev.map(e=>`<button class="ev lg" style="${kc(e)}" data-ev="${esc(e.id)}" data-day="${iso(x)}"><b>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)}</b> · ${esc(e.titulo)}${e.lugar?' · '+esc(e.lugar):''}</button>`).join('')}</div>`).join(''):'<div class="empty">No hay eventos en los próximos 30 días.</div>';
   }else{
     const days=C.view==='dia'?[d]:Array.from({length:7},(_,i)=>addD(weekStart(d),i));
     title.textContent=C.view==='dia'?cap(fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})):`${fmt(days[0],{day:'numeric',month:'short'})} – ${fmt(days[6],{day:'numeric',month:'short',year:'numeric'})}`;
     const tpl=`grid-template-columns:52px repeat(${days.length},minmax(0,1fr))`;
     const evs=days.map(eventsOn);
-    body.innerHTML=`<div class="week" data-v="${C.view}"><div class="whead" style="${tpl}"><span></span>${days.map((x,i)=>`<div data-new="${iso(x)}"><span class="mut">${cap(fmt(x,{weekday:'short'}))}</span><b style="${iso(x)===t?'color:var(--acc)':''}">${x.getDate()}</b>${evs[i].filter(e=>e.todoDia).map(e=>evBtn(e,x,false)).join('')}</div>`).join('')}</div><div class="wbody" style="${tpl}"><div class="hours">${Array.from({length:24},(_,h)=>`<div>${pad(h)}:00</div>`).join('')}</div>${days.map((x,i)=>`<div class="col" data-col="${iso(x)}">${layout(evs[i].filter(e=>!e.todoDia)).map(({e,l,w})=>{const a=mins(e.inicio),z=Math.max(mins(e.fin),a+20);return `<button class="ev" style="${kc(e)};top:${a/60*44}px;height:${(z-a)/60*44-1}px;left:${l*100}%;width:calc(${w*100}% - 3px)" data-ev="${esc(e.id)}" data-day="${iso(x)}"><b>${esc(e.titulo)}</b><br>${esc(e.inicio)} – ${esc(e.fin)}</button>`}).join('')}</div>`).join('')}</div></div>`;
+    body.innerHTML=`<div class="week" data-v="${C.view}"><div class="whead" style="${tpl}"><span></span>${days.map((x,i)=>`<div data-new="${iso(x)}"><span class="mut">${cap(fmt(x,{weekday:'short'}))}</span><b class="${iso(x)===t?'hoy':''}">${x.getDate()}</b>${evs[i].filter(e=>e.todoDia).map(e=>evBtn(e,x,false)).join('')}</div>`).join('')}</div><div class="wbody" style="${tpl}"><div class="hours">${Array.from({length:24},(_,h)=>`<div>${pad(h)}:00</div>`).join('')}</div>${days.map((x,i)=>`<div class="col" data-col="${iso(x)}">${layout(evs[i].filter(e=>!e.todoDia)).map(({e,l,w})=>{const a=mins(e.inicio),z=Math.max(mins(e.fin),a+20);return `<button class="ev" style="${kc(e)};top:${a/60*44}px;height:${(z-a)/60*44-1}px;left:${l*100}%;width:calc(${w*100}% - 3px)" data-ev="${esc(e.id)}" data-day="${iso(x)}"><b>${esc(e.titulo)}</b><br>${esc(e.inicio)} – ${esc(e.fin)}</button>`}).join('')}</div>`).join('')}</div></div>`;
     const w=$('.week',body);w.scrollTop=keep??7*44;
-    $$('.col',w).forEach(dragCol);
+    if(can('calendario_editar'))$$('.col',w).forEach(dragCol);
   }
 }
 function layout(evs){
@@ -680,7 +633,7 @@ function calClick(e){
     return drawCal();
   }
   const nw=e.target.closest('[data-new]');
-  if(nw&&!e.target.closest('.col'))eventForm(null,{fecha:nw.dataset.new});
+  if(nw&&!e.target.closest('.col')&&can('calendario_editar'))eventForm(null,{fecha:nw.dataset.new});
 }
 /* cruces de horario: revisa las próximas 8 fechas del evento */
 function conflicts(o,id){
@@ -704,21 +657,22 @@ function eventDetail(id,day){
   if(id.startsWith('bd-')){modal('Cumpleaños',`<p>${esc('Cumpleaños de '+nameOf(id.slice(3)))}</p><p class="mut">Se crea automáticamente a partir de la fecha de nacimiento registrada en Usuarios.</p>`);return}
   const e=S().eventos[id];if(!e)return;
   const ppl=a=>a?.length?a.map(x=>`<span class="tag">${esc(nameOf(x))}</span>`).join(' '):'<span class="mut">Nadie asignado</span>';
-  const m=modal(e.titulo,`<p><b>${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><br>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)} · ${REP[e.repetir]||''}</p><p>${CATS[e.categoria]||''}${e.lugar?' · '+esc(e.lugar):''}</p><p><b>Encargados</b><br>${ppl(e.encargados)}</p><p><b>Participantes</b><br>${ppl(e.participantes)}</p>${e.nota?`<p style="white-space:pre-wrap">${esc(e.nota)}</p>`:''}`,
-    '<button class="btn dan" id="del" style="margin-right:auto">Eliminar</button><button class="btn" id="cp">Copiar invitación</button><button class="btn pri" id="ed">Editar</button>');
-  $('#ed',m).onclick=()=>eventForm(id);
+  const m=modal(e.titulo,`<p><b>${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><br>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)} · ${REP[e.repetir]||''}</p><p>${CATS[e.categoria]||''}${e.lugar?' · '+esc(e.lugar):''}</p><p><b>Encargados</b><br>${ppl(e.encargados)}</p><p><b>Participantes</b><br>${ppl(e.participantes)}</p>${e.nota?`<p class="pre">${esc(e.nota)}</p>`:''}`,
+    (can('calendario_editar')?'<button class="btn dan push" id="del">Eliminar</button><button class="btn pri" id="ed">Editar</button>':'')+'<button class="btn" id="cp">Copiar invitación</button>');
+  if(can('calendario_editar'))$('#ed',m).onclick=()=>eventForm(id);
   $('#cp',m).onclick=()=>copy(`${e.titulo}\n${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long'}))}, ${e.todoDia?'todo el día':e.inicio+' a '+e.fin}${e.lugar?'\nLugar: '+e.lugar:''}${e.encargados?.length?'\nEncargados: '+e.encargados.map(nameOf).join(', '):''}${e.participantes?.length?'\nParticipantes: '+e.participantes.map(nameOf).join(', '):''}${e.nota?'\n'+e.nota:''}`);
-  $('#del',m).onclick=()=>confirmDel(e.repetir!=='no'?`¿Eliminar “${e.titulo}” y todas sus repeticiones?`:`¿Eliminar “${e.titulo}”?`,()=>remove('eventos',id));
+  if(can('calendario_editar'))$('#del',m).onclick=()=>confirmDel(e.repetir!=='no'?`¿Eliminar “${e.titulo}” y todas sus repeticiones?`:`¿Eliminar “${e.titulo}”?`,()=>remove('eventos',id));
 }
 function eventForm(id,pre={}){
+  if(!can('calendario_editar'))return;
   const e=id?S().eventos[id]:{fecha:iso(route==='calendario'?C.date:new Date()),inicio:'09:00',fin:'10:00',repetir:'no',categoria:'reunion',encargados:[],participantes:[],...pre};
   if(!e)return;
   const us=list('usuarios').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
-  const people=(n,l)=>`<div class="field full" role="group" aria-label="${l}">${l}<div class="people">${us.length?us.map(u=>`<label class="chk"><input type="checkbox" id="${n}-${esc(u.id)}" name="${n}" value="${esc(u.id)}" ${(e[n]||[]).includes(u.id)?'checked':''}> ${esc(fullName(u))} <span class="mut">${esc(u.rol)}</span></label>`).join(''):'<span class="mut">Registra personas en el módulo Usuarios para asignarlas aquí.</span>'}</div></div>`;
+  const people=(n,l)=>`<div class="field full" role="group" aria-label="${l}">${l}<div class="people">${us.length?us.map(u=>`<label class="chk"><input type="checkbox" id="${n}-${esc(u.id)}" name="${n}" value="${esc(u.id)}" ${(e[n]||[]).includes(u.id)?'checked':''}> ${esc(fullName(u))} <span class="mut">${esc(normRol(u.rol))}</span></label>`).join(''):'<span class="mut">Registra personas en el módulo Usuarios para asignarlas aquí.</span>'}</div></div>`;
   const m=modal(id?'Editar evento':'Nuevo evento',`<form class="form" id="ef">
     <label class="full">Título *<input type="text" name="titulo" id="e-t" value="${esc(e.titulo)}"></label>
     <label>Fecha<input type="date" name="fecha" id="e-f" value="${esc(e.fecha)}"></label>
-    <label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" name="todoDia" id="e-a" ${e.todoDia?'checked':''}> Todo el día</label>
+    <label class="chk end"><input type="checkbox" name="todoDia" id="e-a" ${e.todoDia?'checked':''}> Todo el día</label>
     <label>Inicio<input type="time" name="inicio" id="e-i" value="${esc(e.inicio||'09:00')}"></label><label>Fin<input type="time" name="fin" id="e-z" value="${esc(e.fin||'10:00')}"></label>
     <label>Repetir<select name="repetir" id="e-r">${Object.entries(REP).map(([k,l])=>`<option value="${k}" ${e.repetir===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label>Repetir hasta (opcional)<input type="date" name="hasta" id="e-h" value="${esc(e.hasta)}"></label>
@@ -726,7 +680,7 @@ function eventForm(id,pre={}){
     <label>Lugar<input type="text" name="lugar" id="e-l" value="${esc(e.lugar)}"></label>
     ${people('encargados','Encargados')}${people('participantes','Participantes')}
     <label class="full">Notas<textarea name="nota" id="e-n" rows="3">${esc(e.nota)}</textarea></label>
-    <div class="warn full" id="ew" hidden></div><p class="err full" id="eerr" role="alert" style="margin:0"></p></form>`,
+    <div class="warn full" id="ew" hidden></div><p class="err full m0" id="eerr" role="alert"></p></form>`,
     `<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Agendar'}</button>`);
   const form=$('#ef',m);
   const read=()=>{const f=new FormData(form),g=k=>String(f.get(k)||'').trim();return{titulo:g('titulo'),fecha:g('fecha'),todoDia:f.has('todoDia'),inicio:g('inicio'),fin:g('fin'),repetir:g('repetir'),hasta:g('hasta'),categoria:g('categoria'),lugar:g('lugar'),nota:g('nota'),encargados:f.getAll('encargados'),participantes:f.getAll('participantes').filter(x=>!f.getAll('encargados').includes(x))}};
@@ -750,15 +704,15 @@ function vInicio(v){
   const up=[];for(let i=0;i<14&&up.length<5;i++){const d=addD(now,i);list('eventos').filter(e=>occursOn(e,d)).sort((a,b)=>mins(a.inicio)-mins(b.inicio)).forEach(e=>{if(up.length<5)up.push([d,e])})}
   const mm=iso(now).slice(5,7);
   const bdays=list('usuarios').filter(u=>u.estado!=='Inactivo'&&u.nacimiento?.slice(5,7)===mm).sort((a,b)=>a.nacimiento.slice(8).localeCompare(b.nacimiento.slice(8)));
-  v.innerHTML=`<p style="font-size:22px;font-weight:600;margin:0">${h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}</p><p class="mut" style="margin-top:0">${cap(fmt(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p>
-  <div class="row" style="margin-bottom:16px"><button class="btn pri" data-go="calendario-nuevo">Agendar evento</button><button class="btn" data-go="usuarios-nuevo">Registrar usuario</button><button class="btn" data-go="ofrendas-nueva">Registrar movimiento</button><button class="btn" data-go="biblia">Abrir la Biblia</button></div>
+  v.innerHTML=`<header class="hero"><img class="hero-logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"><div><p class="hello">${h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}</p><p class="mut m0">${cap(fmt(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div></header>
+  <div class="row mb16">${[['calendario-nuevo','Agendar evento'],['usuarios-nuevo','Registrar usuario'],['ofrendas-nueva','Registrar movimiento'],['biblia','Abrir la Biblia']].filter(a=>allowed(a[0])).map((a,i)=>`<button class="btn ${i?'':'pri'}" data-go="${a[0]}">${a[1]}</button>`).join('')}</div>
   <div class="grid">
-   <section class="card"><h2>Versículo del día</h2><div id="votd" class="mut">Cargando…</div></section>
-   <section class="card"><h2>Próximos eventos</h2>${up.length?up.map(([d,e])=>`<p style="margin:0 0 8px"><b>${esc(e.titulo)}</b><br><span class="mut">${cap(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}${e.todoDia?'':' · '+esc(e.inicio)}${e.encargados?.length?' · A cargo: '+esc(e.encargados.map(nameOf).join(', ')):''}</span></p>`).join(''):'<p class="mut">No hay eventos en las próximas dos semanas.</p>'}</section>
-   <section class="card"><h2>Cumpleaños del mes</h2>${bdays.length?bdays.map(u=>`<p style="margin:0 0 4px">${+u.nacimiento.slice(8)} · ${esc(fullName(u))}</p>`).join(''):'<p class="mut">Aparecerán solos al registrar fechas de nacimiento.</p>'}</section>
-   <section class="card"><h2>Resumen</h2><p style="margin:0">${list('usuarios').filter(u=>u.estado!=='Inactivo').length} usuarios activos<br>${list('eventos').length} eventos agendados<br>${list('ofrendas').filter(o=>o.fecha?.startsWith(today().slice(0,7))).length} movimientos este mes</p></section>
+   ${can('biblia_ver')?'<section class="card"><h2>Versículo del día</h2><div id="votd" class="mut">Cargando…</div></section>':''}
+   ${can('calendario_ver')?`<section class="card"><h2>Próximos eventos</h2>${up.length?up.map(([d,e])=>`<p class="item lg"><b>${esc(e.titulo)}</b><br><span class="mut">${cap(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}${e.todoDia?'':' · '+esc(e.inicio)}${e.encargados?.length?' · A cargo: '+esc(e.encargados.map(nameOf).join(', ')):''}</span></p>`).join(''):'<p class="mut">No hay eventos en las próximas dos semanas.</p>'}</section>`:''}
+   ${can('usuarios_ver')?`<section class="card"><h2>Cumpleaños del mes</h2>${bdays.length?bdays.map(u=>`<p class="item">${+u.nacimiento.slice(8)} · ${esc(fullName(u))}</p>`).join(''):'<p class="mut">Aparecerán solos al registrar fechas de nacimiento.</p>'}</section>`:''}
+   ${[can('usuarios_ver')&&list('usuarios').filter(u=>u.estado!=='Inactivo').length+' usuarios activos',can('calendario_ver')&&list('eventos').length+' eventos agendados',can('ofrendas_ver')&&list('ofrendas').filter(o=>o.fecha?.startsWith(today().slice(0,7))).length+' movimientos este mes'].filter(Boolean).map((t,i,all)=>i?'':`<section class="card"><h2>Resumen</h2><p class="m0">${all.join('<br>')}</p></section>`).join('')}
   </div>
-  <div class="empty" style="margin-top:16px">Aquí irán los submódulos de Inicio cuando los definas.</div>`;
+  <div class="empty mt16">Aquí irán los submódulos de Inicio cuando los definas.</div>`;
   const ref=VOTD[Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5)%VOTD.length];
   const [b,c,n]=ref.split('.');
   load('rv1909').then(d=>{const el=$('#votd');if(!el)return;el.className='';el.innerHTML=`<p class="votd">${esc(d[b][c-1][n-1])}</p><button class="btn sm" id="vo">${esc(bname(b,'rv1909'))} ${c}:${n} · RVR1909</button>`;$('#vo').onclick=()=>{B.v='rv1909';openRef(b,+c,+n)}}).catch(()=>{const el=$('#votd');if(el)el.textContent='No se pudo cargar el versículo.'});
@@ -771,7 +725,7 @@ document.addEventListener('click',e=>{
     const m=MODS.find(x=>x.id===mod.dataset.mod),app=$('#app');
     if(!m.sub)return go(m.id);
     if(app.classList.contains('mini')&&innerWidth>760)return go(m.id);
-    openMods[m.id]=!openMods[m.id];return drawNav();
+    openMods[m.id]=!openMods[m.id];fresh=m.id;drawNav();fresh='';return;
   }
   const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);
   const a=e.target.closest('[data-act]')?.dataset.act;
@@ -780,7 +734,7 @@ document.addEventListener('click',e=>{
     ls.set('ccp.mini',$('#app').classList.toggle('mini'));
   }
   if(a==='menu')$('#app').classList.toggle('open');
-  if(a==='demo'){demo=demo?null:demoData();closeModal();setState();render()}
+  if(a==='demo'){demo=demo?null:demoData();who='';person='';closeModal();setState();drawWho();drawNav();render()}
   if(a==='retry')render();
 });
 document.addEventListener('keydown',e=>{
@@ -790,14 +744,16 @@ document.addEventListener('keydown',e=>{
 const fromHash=()=>location.hash.slice(1)||'inicio';
 addEventListener('hashchange',()=>show(fromHash()));
 if(ls.get('ccp.mini',false))$('#app').classList.add('mini');
+$('#who').addEventListener('change',e=>{who=e.target.value;closeModal();drawNav();render()});
+drawWho();
 show(fromHash());
 
 (async()=>{
   const use=async n=>{try{return window.claude?await window.claude.use(n):null}catch(e){return null}};
   const [d,u,down]=await Promise.all([use('db'),use('user'),use('downloads')]);
   db=d;dl=down;
-  if(u){try{uidViewer=await u.id();canWrite=await u.canEdit()}catch(e){}}
-  setState();
+  if(u){try{uidViewer=await u.id();canWrite=await u.canEdit();owner=await u.isOwner()}catch(e){}}
+  setState();drawWho();drawNav();if(!route.startsWith('biblia'))render();
   if(!db)return;
   COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
     real[c]={};s.docs.forEach(x=>real[c][x.id]=x.data());if(!demo)refresh();
@@ -807,4 +763,5 @@ show(fromHash());
 })();
 </script>
 
-</body></html>
+</body>
+</html>
