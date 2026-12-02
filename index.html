@@ -1,17 +1,9 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>body{margin:0}[hidden]{display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Plataforma CCP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <link rel="stylesheet" href="styles.css">
 
-
-</head>
-<body>
 <div class="app" id="app">
   <div class="scrim" data-act="menu"></div>
   <aside class="side">
@@ -52,8 +44,9 @@ const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',ma
 const today=()=>iso(new Date());
 
 /* ---------- datos ---------- */
-const COLS=['usuarios','eventos','ofrendas','config'];
-const real={usuarios:{},eventos:{},ofrendas:{},config:{}};
+const COLS=['usuarios','eventos','ofrendas','config','kids_ninos','kids_asistencia','kids_eventos','kids_palabra'];
+const real=Object.fromEntries(COLS.map(c=>[c,{}]));
+let assets=null;
 let demo=null, db=null, dl=null, canWrite=true, uidViewer=null;
 const S=()=>demo||real;
 const list=c=>Object.entries(S()[c]).map(([id,v])=>({...v,id}));
@@ -69,11 +62,18 @@ async function remove(c,id){
   try{await db.collection(c).doc(id).delete();delete real[c][id];refresh()}
   catch(e){toast('No se pudo eliminar. Inténtalo de nuevo.')}
 }
+function demoKids(){
+  const n=(nombres,apellidos,tipo,nacimiento)=>({nombres,apellidos,tipo,nacimiento,acudiente:tipo==='Niño/a'?'Acudiente de ejemplo':'',telefono:tipo==='Niño/a'?'0000000':'',nota:'',consent:true});
+  return {kids_ninos:{k1:n('Niña','Ejemplo A','Niño/a','2018-05-10'),k2:n('Niño','Ejemplo B','Niño/a','2020-11-02'),k3:n('Maestra','Ejemplo C','Maestro/a','1995-02-20')},
+    kids_asistencia:{[today()]:{fecha:today(),presentes:['k1','k3'],otros:0}},
+    kids_eventos:{ke1:{titulo:'Clase Kids (ejemplo)',fecha:today(),inicio:'09:00',fin:'11:00',repetir:'semanal',categoria:'actividad',lugar:'Salón Kids',encargados:[],participantes:['k1','k2'],nota:''}},
+    kids_palabra:{[today()]:{fecha:today(),titulo:'Palabra de ejemplo',cita:'Marcos 10:14',texto:'Texto inventado para mostrar cómo se ve la enseñanza del día.'}}};
+}
 function demoData(){
   const t=new Date(), d=n=>iso(addD(t,n)), sun=addD(t,(7-t.getDay())%7);
   const u=(n,a,doc,rol,nac)=>({nombres:n,apellidos:a,tipoDoc:'CC',documento:doc,rol,estado:'Activo',nacimiento:nac,telefono:'',correo:'',direccion:'',consent:true});
   const bm=pad(t.getMonth()+1);
-  return {config:{},usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor/Pastora','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Voluntario','2001-03-08')},
+  return {...demoKids(),config:{},usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor/Pastora','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Voluntario','2001-03-08')},
   eventos:{e1:{titulo:'Servicio dominical (ejemplo)',fecha:iso(sun),inicio:'09:00',fin:'11:00',repetir:'semanal',categoria:'culto',lugar:'Auditorio',encargados:['a'],participantes:['b','c'],nota:''},
     e2:{titulo:'Reunión de líderes (ejemplo)',fecha:d(1),inicio:'19:00',fin:'20:30',repetir:'no',categoria:'reunion',lugar:'Sala 2',encargados:['b'],participantes:['a'],nota:''},
     e3:{titulo:'Ensayo de alabanza (ejemplo)',fecha:d(3),inicio:'18:00',fin:'20:00',repetir:'semanal',categoria:'actividad',lugar:'Auditorio',encargados:['c'],participantes:[],nota:''}},
@@ -97,11 +97,13 @@ const PERMS=[
  ['ofrendas_ver','Ofrendas','Ver movimientos'],
  ['ofrendas_editar','Ofrendas','Registrar y eliminar movimientos'],
  ['usuarios_ver','Usuarios','Ver el directorio'],
- ['usuarios_editar','Usuarios','Registrar, editar, eliminar y exportar']
+ ['usuarios_editar','Usuarios','Registrar, editar, eliminar y exportar'],
+ ['kids_ver','Kids','Ver asistencia, calendario y palabra'],
+ ['kids_editar','Kids','Registrar personas y asistencia, agendar y subir la palabra']
 ];
 const DEF={
- pastor:['biblia_ver','calendario_ver','calendario_editar','ofrendas_ver','ofrendas_editar','usuarios_ver','usuarios_editar'],
- lider:['biblia_ver','calendario_ver','calendario_editar','usuarios_ver','usuarios_editar'],
+ pastor:['biblia_ver','calendario_ver','calendario_editar','ofrendas_ver','ofrendas_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar'],
+ lider:['biblia_ver','calendario_ver','calendario_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar'],
  voluntario:['biblia_ver','calendario_ver'],
  visitante:['biblia_ver','calendario_ver']
 };
@@ -135,6 +137,7 @@ function drawWho(){
 
 /* ---------- iconos y navegación ---------- */
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',coin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .6 3.2 2.6 3.5 5"/>'};
+IC.kids='<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.500-.5 3.5-2M9 9.500v.5M15 9.500v.5"/>';
 IC.lock='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>';
 const icon=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
 const MODS=[
@@ -143,10 +146,11 @@ const MODS=[
  {id:'ofrendas',t:'Ofrendas',i:'coin',sub:[['ofrendas','Movimientos'],['ofrendas-nueva','Registrar movimiento']]},
  {id:'calendario',t:'Calendario',i:'cal',sub:[['calendario','Ver calendario'],['calendario-nuevo','Nuevo evento']]},
  {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario']]},
+ {id:'kids',t:'Kids',i:'kids',sub:[['kids','Asistencia'],['kids-registro','Registro Kids'],['kids-calendario','Calendario Kids'],['kids-palabra','Palabra del día']]},
  {id:'permisos',t:'Roles y permisos',i:'lock',sub:[['permisos','Permisos por rol'],['permisos-persona','Permisos por persona']]}
 ];
 const NEED={'ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar'};
-const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',permisos:'permisos'};
+const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',kids:'kids_ver',permisos:'permisos'};
 const allowed=r=>{const m=MODNEED[r.split('-')[0]];return (!m||can(m))&&(!NEED[r]||can(NEED[r]))};
 let route='inicio', openMods={}, fresh='';
 const modOf=r=>MODS.find(m=>m.id===r.split('-')[0])||MODS[0];
@@ -175,7 +179,7 @@ function enter(){const v=$('#view');v.classList.remove('enter');void v.offsetWid
 function render(){
   const v=$('#view');
   if(!allowed(route.split('-')[0])){v.innerHTML='<div class="empty">Este rol no tiene acceso a este módulo.</div>';return}
-  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
+  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,kids:vKids,'kids-registro':vKids,'kids-calendario':vKids,'kids-palabra':vKids,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
 }
 function refresh(){
   drawWho();drawNav();
@@ -183,6 +187,7 @@ function refresh(){
   if(!$('#view').firstElementChild||$('#view>.empty:only-child'))return render();
   if(route==='permisos'){if(!dirty)render();return}
   if(route==='permisos-persona')return drawPeople();
+  if(route.startsWith('kids'))return drawKids();
   if(route==='usuarios')drawUsers();else if(route==='ofrendas')drawOf();else if(route==='calendario')drawCal();else if(route==='inicio')vInicio($('#view'));
 }
 
@@ -389,7 +394,7 @@ async function vMarcados(v){
 
 /* ---------- Usuarios ---------- */
 const fullName=u=>`${u.nombres||''} ${u.apellidos||''}`.trim();
-const nameOf=id=>{const u=S().usuarios[id];return u?fullName(u):'Usuario eliminado'};
+const nameOf=id=>{const u=S().usuarios[id]||S().kids_ninos[id];return u?fullName(u):'Persona eliminada'};
 let uq='',urole='';
 function vUsuarios(v){
   v.innerHTML=`<div class="row mb14"><input type="search" id="uq" class="grow" placeholder="Buscar por nombre, documento o correo" value="${esc(uq)}"><select id="ur" aria-label="Rol"><option value="">Todos los roles</option>${ROLES.map(r=>`<option ${r===urole?'selected':''}>${r}</option>`).join('')}</select>${can('usuarios_editar')?'<button class="btn" id="exp">Exportar CSV</button><button class="btn pri" id="nu">Registrar usuario</button>':''}</div><div id="ul"></div>`;
@@ -636,13 +641,14 @@ function calClick(e){
   if(nw&&!e.target.closest('.col')&&can('calendario_editar'))eventForm(null,{fecha:nw.dataset.new});
 }
 /* cruces de horario: revisa las próximas 8 fechas del evento */
-function conflicts(o,id){
+const editKey=col=>col==='eventos'?'calendario_editar':'kids_editar';
+function conflicts(o,id,col='eventos'){
   const people=[...(o.encargados||[]),...(o.participantes||[])];
   if(o.todoDia||!o.fecha)return[];
   const out=new Set();let found=0;
   for(let i=0;i<400&&found<8;i++){
     const day=addD(pd(o.fecha),i);if(!occursOn(o,day))continue;found++;
-    list('eventos').forEach(x=>{
+    list(col).forEach(x=>{
       if(x.id===id||x.todoDia||!occursOn(x,day))return;
       if(mins(o.inicio)>=mins(x.fin)||mins(o.fin)<=mins(x.inicio))return;
       const both=people.filter(p=>[...(x.encargados||[]),...(x.participantes||[])].includes(p));
@@ -653,22 +659,26 @@ function conflicts(o,id){
   return[...out];
 }
 const REP={no:'No se repite',diario:'Cada día',semanal:'Cada semana',mensual:'Cada mes'};
-function eventDetail(id,day){
+function eventDetail(id,day,col='eventos'){
   if(id.startsWith('bd-')){modal('Cumpleaños',`<p>${esc('Cumpleaños de '+nameOf(id.slice(3)))}</p><p class="mut">Se crea automáticamente a partir de la fecha de nacimiento registrada en Usuarios.</p>`);return}
-  const e=S().eventos[id];if(!e)return;
+  const e=S()[col][id];if(!e)return;
   const ppl=a=>a?.length?a.map(x=>`<span class="tag">${esc(nameOf(x))}</span>`).join(' '):'<span class="mut">Nadie asignado</span>';
   const m=modal(e.titulo,`<p><b>${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><br>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)} · ${REP[e.repetir]||''}</p><p>${CATS[e.categoria]||''}${e.lugar?' · '+esc(e.lugar):''}</p><p><b>Encargados</b><br>${ppl(e.encargados)}</p><p><b>Participantes</b><br>${ppl(e.participantes)}</p>${e.nota?`<p class="pre">${esc(e.nota)}</p>`:''}`,
-    (can('calendario_editar')?'<button class="btn dan push" id="del">Eliminar</button><button class="btn pri" id="ed">Editar</button>':'')+'<button class="btn" id="cp">Copiar invitación</button>');
-  if(can('calendario_editar'))$('#ed',m).onclick=()=>eventForm(id);
+    (can(editKey(col))?'<button class="btn dan push" id="del">Eliminar</button><button class="btn pri" id="ed">Editar</button>':'')+'<button class="btn" id="cp">Copiar invitación</button>');
+  if(can(editKey(col)))$('#ed',m).onclick=()=>eventForm(id,{},col);
   $('#cp',m).onclick=()=>copy(`${e.titulo}\n${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long'}))}, ${e.todoDia?'todo el día':e.inicio+' a '+e.fin}${e.lugar?'\nLugar: '+e.lugar:''}${e.encargados?.length?'\nEncargados: '+e.encargados.map(nameOf).join(', '):''}${e.participantes?.length?'\nParticipantes: '+e.participantes.map(nameOf).join(', '):''}${e.nota?'\n'+e.nota:''}`);
-  if(can('calendario_editar'))$('#del',m).onclick=()=>confirmDel(e.repetir!=='no'?`¿Eliminar “${e.titulo}” y todas sus repeticiones?`:`¿Eliminar “${e.titulo}”?`,()=>remove('eventos',id));
+  if(can(editKey(col)))$('#del',m).onclick=()=>confirmDel(e.repetir!=='no'?`¿Eliminar “${e.titulo}” y todas sus repeticiones?`:`¿Eliminar “${e.titulo}”?`,()=>remove(col,id));
 }
-function eventForm(id,pre={}){
-  if(!can('calendario_editar'))return;
-  const e=id?S().eventos[id]:{fecha:iso(route==='calendario'?C.date:new Date()),inicio:'09:00',fin:'10:00',repetir:'no',categoria:'reunion',encargados:[],participantes:[],...pre};
+function eventForm(id,pre={},col='eventos'){
+  if(!can(editKey(col)))return;
+  const kids=col==='kids_eventos';
+  const e=id?S()[col][id]:{fecha:iso(route==='calendario'?C.date:new Date()),inicio:'09:00',fin:'10:00',repetir:'no',categoria:'reunion',encargados:[],participantes:[],...pre};
   if(!e)return;
   const us=list('usuarios').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
-  const people=(n,l)=>`<div class="field full" role="group" aria-label="${l}">${l}<div class="people">${us.length?us.map(u=>`<label class="chk"><input type="checkbox" id="${n}-${esc(u.id)}" name="${n}" value="${esc(u.id)}" ${(e[n]||[]).includes(u.id)?'checked':''}> ${esc(fullName(u))} <span class="mut">${esc(normRol(u.rol))}</span></label>`).join(''):'<span class="mut">Registra personas en el módulo Usuarios para asignarlas aquí.</span>'}</div></div>`;
+  const kl=list('kids_ninos').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
+  const people=(n,l)=>{
+    const fromKids=kids&&n==='participantes',arr=fromKids?kl:us;
+    return `<div class="field full" role="group" aria-label="${l}">${l}<div class="people">${arr.length?arr.map(u=>`<label class="chk"><input type="checkbox" id="${n}-${esc(u.id)}" name="${n}" value="${esc(u.id)}" ${(e[n]||[]).includes(u.id)?'checked':''}> ${esc(fullName(u))} <span class="mut">${esc(fromKids?u.tipo:normRol(u.rol))}</span></label>`).join(''):`<span class="mut">Registra personas en ${fromKids?'Registro Kids':'el módulo Usuarios'} para asignarlas aquí.</span>`}</div></div>`};
   const m=modal(id?'Editar evento':'Nuevo evento',`<form class="form" id="ef">
     <label class="full">Título *<input type="text" name="titulo" id="e-t" value="${esc(e.titulo)}"></label>
     <label>Fecha<input type="date" name="fecha" id="e-f" value="${esc(e.fecha)}"></label>
@@ -684,17 +694,160 @@ function eventForm(id,pre={}){
     `<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Agendar'}</button>`);
   const form=$('#ef',m);
   const read=()=>{const f=new FormData(form),g=k=>String(f.get(k)||'').trim();return{titulo:g('titulo'),fecha:g('fecha'),todoDia:f.has('todoDia'),inicio:g('inicio'),fin:g('fin'),repetir:g('repetir'),hasta:g('hasta'),categoria:g('categoria'),lugar:g('lugar'),nota:g('nota'),encargados:f.getAll('encargados'),participantes:f.getAll('participantes').filter(x=>!f.getAll('encargados').includes(x))}};
-  const check=()=>{const w=conflicts(read(),id),el=$('#ew',m);el.hidden=!w.length;el.innerHTML=w.length?'<b>Cruce de horario</b><br>'+w.map(esc).join('<br>'):''};
+  const check=()=>{const w=conflicts(read(),id,col),el=$('#ew',m);el.hidden=!w.length;el.innerHTML=w.length?'<b>Cruce de horario</b><br>'+w.map(esc).join('<br>'):''};
   form.addEventListener('change',check);check();
   const submit=async()=>{
     const o=read(),err=t=>{$('#eerr',m).textContent=t;$('#eerr',m).scrollIntoView({block:'nearest'})};
     if(!o.titulo||!o.fecha)return err('Escribe el título y la fecha.');
     if(!o.todoDia&&!(mins(o.fin)>mins(o.inicio)))return err('La hora de fin debe ser posterior a la de inicio.');
     if(o.hasta&&o.hasta<o.fecha)return err('“Repetir hasta” debe ser posterior a la fecha del evento.');
-    $('#ok',m).disabled=true;C.date=pd(o.fecha);
-    if(await save('eventos',id||uid(),o)){closeModal();toast(id?'Cambios guardados':'Evento agendado')}else $('#ok',m).disabled=false;
+    $('#ok',m).disabled=true;if(kids)KC=pd(o.fecha);else C.date=pd(o.fecha);
+    if(await save(col,id||uid(),o)){closeModal();toast(id?'Cambios guardados':'Evento agendado')}else $('#ok',m).disabled=false;
   };
   $('#ok',m).onclick=submit;form.addEventListener('submit',ev=>{ev.preventDefault();submit()});
+}
+
+/* ---------- Kids ---------- */
+const KTIPOS=['Niño/a','Maestro/a','Acompañante'];
+let KC=new Date(), kDate=today(), kq='', kPend={}, kChain=Promise.resolve();
+const kPeople=()=>list('kids_ninos').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
+const age=n=>{if(!n)return'';const b=pd(n),t=new Date();let a=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--;return a>=0?a+(a===1?' año':' años'):''};
+const longDate=d=>cap(fmt(pd(d),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+function vKids(v){
+  const edit=can('kids_editar');
+  const tabs=`<nav class="seg ktabs">${MODS.find(m=>m.id==='kids').sub.map(([r,l])=>`<button data-go="${r}" class="${route===r?'on':''}">${l}</button>`).join('')}</nav>`;
+  const date=`<label class="row nowrap">Fecha <input type="date" id="kd" value="${kDate}"></label>`;
+  let body='';
+  if(route==='kids')body=`<div class="row mb14">${date}<input type="search" id="kq" class="grow" placeholder="Buscar en la lista" value="${esc(kq)}">${edit?'<button class="btn pri" id="knew">Agregar persona</button>':''}</div><div id="kstats"></div><div id="klist"></div><h2 class="khead">Historial</h2><div id="khist"></div>`;
+  else if(route==='kids-registro')body=`<div class="row mb14"><input type="search" id="kq" class="grow" placeholder="Buscar por nombre o acudiente" value="${esc(kq)}">${edit?'<button class="btn pri" id="knew">Agregar persona</button>':''}</div><div id="klist"></div>`;
+  else if(route==='kids-calendario')body=`<div class="row mb14"><button class="btn" data-km="-1" aria-label="Mes anterior">‹</button><b id="ktitle"></b><button class="btn" data-km="1" aria-label="Mes siguiente">›</button><span class="grow"></span>${edit?'<button class="btn pri" id="kev">Nuevo evento</button>':''}</div><div id="kcal"></div>`;
+  else body=`<div class="row mb14">${date}<span class="grow"></span>${edit?'<button class="btn pri" id="kword"></button>':''}</div><div id="kday"></div><h2 class="khead">Palabras anteriores y programadas</h2><div id="kwords"></div>`;
+  v.innerHTML=`<div class="kids">${tabs}${body}</div>`;
+  const root=$('.kids',v);
+  $('#kd',root)?.addEventListener('change',e=>{if(e.target.value){kDate=e.target.value;drawKids()}});
+  $('#kq',root)?.addEventListener('input',e=>{kq=e.target.value;drawKids()});
+  if($('#knew',root))$('#knew',root).onclick=()=>kidForm(null,route==='kids'?kDate:null);
+  if($('#kev',root))$('#kev',root).onclick=()=>eventForm(null,{fecha:iso(KC),categoria:'actividad'},'kids_eventos');
+  if($('#kword',root))$('#kword',root).onclick=()=>wordForm(kDate);
+  root.addEventListener('click',kidsClick);
+  root.addEventListener('change',e=>{
+    const id=e.target.dataset.att;
+    if(id){const a=attendance(kDate),set=new Set(a.presentes);e.target.checked?set.add(id):set.delete(id);setAttendance({...a,presentes:[...set]})}
+    if(e.target.id==='kotros')setAttendance({...attendance(kDate),otros:Math.max(0,Math.min(9999,Math.round(+e.target.value||0)))});
+  });
+  drawKids();
+}
+const attendance=d=>kPend[d]||S().kids_asistencia[d]||{fecha:d,presentes:[],otros:0};
+/* guarda cada marca en orden, para no perder clics seguidos */
+function setAttendance(a){
+  if(!can('kids_editar'))return;
+  if(demo||!db){S().kids_asistencia[a.fecha]=a;return drawKids()}
+  kPend[a.fecha]=a;drawKids();
+  kChain=kChain.then(async()=>{
+    try{await db.collection('kids_asistencia').doc(a.fecha).set(a);real.kids_asistencia[a.fecha]=a}
+    catch(e){toast('No se pudo guardar la asistencia.')}
+    if(kPend[a.fecha]===a){delete kPend[a.fecha];drawKids()}
+  });
+}
+function drawKids(){
+  const edit=can('kids_editar'),people=kPeople(),match=u=>norm(fullName(u)+' '+(u.acudiente||'')).includes(norm(kq));
+  if(route==='kids'&&$('#klist')){
+    const a=attendance(kDate),here=new Set(a.presentes),n=t=>people.filter(u=>u.tipo===t&&here.has(u.id)).length;
+    $('#kstats').innerHTML=`<div class="stats"><div class="card"><span class="mut">Total de asistentes</span><b id="ktotal">${a.presentes.length+(a.otros||0)}</b></div>${KTIPOS.map(t=>`<div class="card"><span class="mut">${t}</span><b>${n(t)}</b></div>`).join('')}<div class="card"><label class="mut" for="kotros">Otros sin registrar</label><input type="number" id="kotros" min="0" value="${a.otros||0}" ${edit?'':'disabled'}></div></div>`;
+    const shown=people.filter(match),focus=document.activeElement?.dataset?.att;
+    $('#klist').innerHTML=shown.length?`<div class="attlist">${shown.map(u=>`<label class="att ${here.has(u.id)?'on':''}"><input type="checkbox" id="att-${esc(u.id)}" data-att="${esc(u.id)}" ${here.has(u.id)?'checked':''} ${edit?'':'disabled'}><span><b>${esc(fullName(u))}</b><span class="mut">${esc(u.tipo)}${u.nacimiento?' · '+age(u.nacimiento):''}</span></span></label>`).join('')}</div>`:`<div class="empty">${people.length?'Nadie coincide con la búsqueda.':'La lista Kids está vacía. Usa “Agregar persona”.'}</div>`;
+    if(focus)document.getElementById('att-'+focus)?.focus();
+    const hist=Object.values({...S().kids_asistencia,...(demo?{}:kPend)}).filter(h=>h.presentes.length+(h.otros||0)>0).sort((x,y)=>y.fecha.localeCompare(x.fecha)).slice(0,12);
+    $('#khist').innerHTML=hist.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th class="num">Asistentes</th><th></th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(longDate(h.fecha))}</td><td class="num">${h.presentes.length+(h.otros||0)}</td><td><button class="btn sm" data-day="${esc(h.fecha)}">Ver</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aquí aparecerá el total de cada reunión.</div>';
+  }
+  if(route==='kids-registro'&&$('#klist')){
+    const shown=people.filter(match);
+    $('#klist').innerHTML=shown.length?`<div class="tbl"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Edad</th><th>Acudiente</th><th>Teléfono</th><th>Observaciones</th><th></th></tr></thead><tbody>${shown.map(u=>`<tr><td><b>${esc(fullName(u))}</b></td><td><span class="tag">${esc(u.tipo)}</span></td><td>${age(u.nacimiento)||'—'}</td><td>${esc(u.acudiente)||'—'}</td><td>${esc(u.telefono)||'—'}</td><td>${esc(u.nota)||'—'}</td><td>${edit?`<button class="btn sm" data-kid="${esc(u.id)}">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${people.length?'Nadie coincide con la búsqueda.':'La lista Kids está vacía. Usa “Agregar persona”.'}</div>`;
+  }
+  if(route==='kids-calendario'&&$('#kcal')){
+    $('#ktitle').textContent=cap(fmt(KC,{month:'long',year:'numeric'}));
+    const start=weekStart(new Date(KC.getFullYear(),KC.getMonth(),1)),t=today();
+    const on=d=>list('kids_eventos').filter(e=>occursOn(e,d)).sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+    const days=Array.from({length:42},(_,i)=>addD(start,i));
+    const month=days.filter(d=>d.getMonth()===KC.getMonth()).flatMap(d=>on(d).map(e=>[d,e]));
+    $('#kcal').innerHTML=`<div class="month small">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(x=>`<div class="dow">${x}</div>`).join('')}${days.map(d=>{const s=iso(d);return `<div class="day ${d.getMonth()!==KC.getMonth()?'o':''} ${s===t?'t':''}" data-knew="${s}"><span class="n">${d.getDate()}</span>${on(d).map(e=>evBtn(e,d)).join('')}</div>`}).join('')}</div>
+    <h2 class="khead">Eventos del mes</h2>${month.length?month.map(([d,e])=>`<button class="ev lg" style="${kc(e)}" data-ev="${esc(e.id)}" data-day="${iso(d)}"><b>${cap(fmt(d,{weekday:'short',day:'numeric'}))} · ${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)}</b> · ${esc(e.titulo)}</button>`).join(''):'<div class="empty">No hay eventos de Kids este mes.</div>'}`;
+  }
+  if(route==='kids-palabra'&&$('#kday')){
+    const w=S().kids_palabra[kDate];
+    if($('#kword'))$('#kword').textContent=w?'Editar la palabra':'Subir la palabra';
+    let file='';
+    if(w?.archivo&&/^[\w-]+$/.test(w.archivo.id)){const url='/_blob/'+w.archivo.id;
+      file=`${w.archivo.tipo.startsWith('image/')?`<img class="kimg" src="${url}" alt="Archivo adjunto de la palabra">`:''}<p><a class="btn" href="${url}" target="_blank" rel="noopener">Abrir archivo: ${esc(w.archivo.nombre)}</a></p>`}
+    $('#kday').innerHTML=w?`<article class="card word"><p class="mut m0">${esc(longDate(kDate))}</p><h2>${esc(w.titulo)}</h2>${w.cita?`<p><span class="tag">${esc(w.cita)}</span></p>`:''}${w.texto?`<p class="pre wtext">${esc(w.texto)}</p>`:''}${file}</article>`:`<div class="empty">No hay palabra para el ${esc(longDate(kDate).toLowerCase())}.</div>`;
+    const all=list('kids_palabra').sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,30);
+    $('#kwords').innerHTML=all.length?all.map(x=>`<button class="hit" data-day="${esc(x.fecha)}"><b>${esc(longDate(x.fecha))}</b>${esc(x.titulo)}${x.cita?' · '+esc(x.cita):''}</button>`).join(''):'<div class="empty">Todavía no se ha subido ninguna.</div>';
+  }
+}
+function kidsClick(e){
+  const go2=e.target.closest('[data-go]');if(go2)return;
+  const km=e.target.closest('[data-km]');
+  if(km){KC=new Date(KC.getFullYear(),KC.getMonth()+ +km.dataset.km,1);return drawKids()}
+  const ev=e.target.closest('[data-ev]');if(ev)return eventDetail(ev.dataset.ev,ev.dataset.day,'kids_eventos');
+  const kid=e.target.closest('[data-kid]');if(kid)return kidForm(kid.dataset.kid);
+  const nw=e.target.closest('[data-knew]');if(nw)return eventForm(null,{fecha:nw.dataset.knew,categoria:'actividad'},'kids_eventos');
+  const day=e.target.closest('button[data-day]');
+  if(day){kDate=day.dataset.day;$('#kd').value=kDate;drawKids();$('#view').scrollTo({top:0,behavior:'smooth'})}
+}
+function kidForm(id,markDate){
+  if(!can('kids_editar'))return;
+  const k=id?S().kids_ninos[id]:{tipo:'Niño/a'};if(!k)return;
+  const f=(n,l,t='text')=>`<label>${l}<input type="${t}" name="${n}" id="k-${n}" value="${esc(k[n])}"></label>`;
+  const m=modal(id?'Editar persona de Kids':'Agregar persona a Kids',`<form class="form" id="kf" novalidate>
+    ${f('nombres','Nombres *')}${f('apellidos','Apellidos *')}<label>Tipo<select name="tipo" id="k-tipo">${KTIPOS.map(t=>`<option ${k.tipo===t?'selected':''}>${t}</option>`).join('')}</select></label>${f('nacimiento','Fecha de nacimiento','date')}
+    ${f('acudiente','Acudiente (obligatorio para niños)')}${f('telefono','Teléfono de contacto','tel')}
+    <label class="full">Observaciones (alergias, cuidados)<textarea name="nota" id="k-nota" rows="2">${esc(k.nota)}</textarea></label>
+    <label class="chk full"><input type="checkbox" name="consent" id="k-consent" ${k.consent?'checked':''}> La persona, o el acudiente si es menor, autoriza el tratamiento de sus datos *</label>
+    <p class="err full m0" id="kerr" role="alert"></p></form>`,
+    `${id?'<button class="btn dan push" id="del">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':markDate?'Agregar y marcar presente':'Agregar'}</button>`);
+  const submit=async()=>{
+    const o={};for(const [n,v] of new FormData($('#kf',m)))o[n]=v.trim();o.consent=$('#k-consent',m).checked;
+    const err=t=>{$('#kerr',m).textContent=t};
+    if(!o.nombres||!o.apellidos)return err('Escribe nombres y apellidos.');
+    if(o.tipo==='Niño/a'&&(!o.acudiente||!o.telefono))return err('Para un niño o niña se necesita el acudiente y su teléfono.');
+    if(!o.consent)return err('Se necesita la autorización para guardar los datos.');
+    const dup=kPeople().find(x=>x.id!==id&&norm(fullName(x))===norm(fullName(o))&&(x.nacimiento||'')===(o.nacimiento||''));
+    if(dup)return err('Esa persona ya está en la lista de Kids.');
+    $('#ok',m).disabled=true;const nid=id||uid();
+    if(await save('kids_ninos',nid,o)){
+      if(markDate){const a=attendance(markDate);setAttendance({...a,presentes:[...a.presentes,nid]})}
+      closeModal();toast(id?'Cambios guardados':'Persona agregada');
+    }else $('#ok',m).disabled=false;
+  };
+  $('#ok',m).onclick=submit;$('#kf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
+  if(id)$('#del',m).onclick=()=>confirmDel(`¿Eliminar a ${fullName(k)} de la lista de Kids? Los totales anteriores se conservan.`,()=>remove('kids_ninos',id));
+}
+const FILES=['application/pdf','image/png','image/jpeg','image/webp'];
+function wordForm(date){
+  if(!can('kids_editar'))return;
+  const w=S().kids_palabra[date]||{},upload=assets&&!demo;
+  const m=modal('Palabra del '+longDate(date).toLowerCase(),`<form class="form" id="wf">
+    <label class="full">Título *<input type="text" name="titulo" id="w-t" value="${esc(w.titulo)}"></label>
+    <label class="full">Cita bíblica<input type="text" name="cita" id="w-c" placeholder="Ej. Marcos 10:14" value="${esc(w.cita)}"></label>
+    <label class="full">Enseñanza<textarea name="texto" id="w-x" rows="8">${esc(w.texto)}</textarea></label>
+    ${upload?`<label class="full">Archivo (PDF o imagen, máximo 20 MB)<input type="file" id="w-f" accept="${FILES.join(',')}"></label>${w.archivo?`<label class="chk full"><input type="checkbox" id="w-q"> Quitar el archivo actual (${esc(w.archivo.nombre)})</label>`:''}`:`<p class="mut full m0">${demo?'En el modo de ejemplo no se suben archivos.':'En esta vista no se pueden subir archivos.'}</p>`}
+    <p class="err full m0" id="werr" role="alert"></p></form>`,
+    `${w.titulo?'<button class="btn dan push" id="del">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">Guardar</button>`);
+  const drop=a=>{if(a&&assets&&!demo)assets.delete(a.id).catch(()=>{})};
+  const submit=async()=>{
+    const o={fecha:date};for(const [n,v] of new FormData($('#wf',m)))o[n]=v.trim();
+    const err=t=>{$('#werr',m).textContent=t};
+    const file=$('#w-f',m)?.files[0],remove_=$('#w-q',m)?.checked;
+    if(!o.titulo)return err('Escribe el título.');
+    if(file&&!FILES.includes(file.type))return err('Solo se admiten PDF o imágenes (PNG, JPG, WEBP). Si es un Word, guárdalo como PDF.');
+    if(file&&file.size>20*1024*1024)return err('El archivo supera los 20 MB.');
+    $('#ok',m).disabled=true;err('');
+    if(w.archivo&&!remove_)o.archivo=w.archivo;
+    if(file){try{err('Subiendo archivo…');const up=await assets.upload(file);o.archivo={id:up.id,nombre:file.name,tipo:file.type};err('')}catch(e){$('#ok',m).disabled=false;return err('No se pudo subir el archivo. Inténtalo de nuevo.')}}
+    if(await save('kids_palabra',date,o)){if(w.archivo&&w.archivo.id!==o.archivo?.id)drop(w.archivo);closeModal();toast('Palabra guardada')}else $('#ok',m).disabled=false;
+  };
+  $('#ok',m).onclick=submit;$('#wf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
+  if($('#del',m))$('#del',m).onclick=()=>confirmDel('¿Eliminar la palabra de este día y su archivo?',async()=>{await remove('kids_palabra',date);if(!S().kids_palabra[date])drop(w.archivo)});
 }
 
 /* ---------- Inicio ---------- */
@@ -750,8 +903,8 @@ show(fromHash());
 
 (async()=>{
   const use=async n=>{try{return window.claude?await window.claude.use(n):null}catch(e){return null}};
-  const [d,u,down]=await Promise.all([use('db'),use('user'),use('downloads')]);
-  db=d;dl=down;
+  const [d,u,down,as]=await Promise.all([use('db'),use('user'),use('downloads'),use('assets')]);
+  db=d;dl=down;assets=as;
   if(u){try{uidViewer=await u.id();canWrite=await u.canEdit();owner=await u.isOwner()}catch(e){}}
   setState();drawWho();drawNav();if(!route.startsWith('biblia'))render();
   if(!db)return;
@@ -763,5 +916,4 @@ show(fromHash());
 })();
 </script>
 
-</body>
-</html>
+</body></html>
