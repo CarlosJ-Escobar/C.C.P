@@ -269,3 +269,30 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* Alabanza */
+.grid.songs{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.hit.song{font-family:var(--sans);font-size:16px;font-weight:600;margin:0;display:flex;flex-direction:column;gap:4px}
+.hit.song b{font-size:12px;font-weight:600}
+.song .sub2{font-weight:400;font-size:13px;min-height:1em}
+.song .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.song .tag{font-size:11px;font-weight:400}
+.mono,.chart{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.chart{white-space:pre;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;line-height:1.5;min-height:160px;max-height:55vh;tab-size:4}
+.chart:focus-visible{outline:2px solid var(--acc)}
+.form label.inst{font-weight:600}
+.nowrap{flex-wrap:nowrap}
+.blk{display:flex;flex-direction:column;gap:6px;min-width:0}
+.blk>label{display:flex;flex-direction:column;gap:4px}
+.form .pdfin{font-weight:400;color:var(--mut);font-size:13px}
+.sfile{margin-top:10px!important}
+
+/* Recordatorios */
+.recnote{max-width:900px}
+.rgrp{max-width:900px}.rgrp h2{margin-bottom:2px}
+.rrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.rwho{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}.rph{font-size:13px}
+.ract{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+a.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.tag.ok{background:var(--acc-soft);color:var(--ok);font-weight:600}
