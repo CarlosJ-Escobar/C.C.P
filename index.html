@@ -44,7 +44,7 @@ const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',ma
 const today=()=>iso(new Date());
 
 /* ---------- datos ---------- */
-const COLS=['usuarios','eventos','ofrendas','config','kids_ninos','kids_asistencia','kids_eventos','kids_palabra'];
+const COLS=['usuarios','eventos','ofrendas','config','kids_ninos','kids_asistencia','kids_eventos','kids_palabra','plantillas','canciones','recordatorios'];
 const real=Object.fromEntries(COLS.map(c=>[c,{}]));
 let assets=null;
 let demo=null, db=null, dl=null, canWrite=true, uidViewer=null;
@@ -71,10 +71,10 @@ function demoKids(){
 }
 function demoData(){
   const t=new Date(), d=n=>iso(addD(t,n)), sun=addD(t,(7-t.getDay())%7);
-  const u=(n,a,doc,rol,nac)=>({nombres:n,apellidos:a,tipoDoc:'CC',documento:doc,rol,estado:'Activo',nacimiento:nac,telefono:'',correo:'',direccion:'',consent:true});
+  const u=(n,a,doc,rol,nac)=>({nombres:n,apellidos:a,tipoDoc:'CC',documento:doc,rol,estado:'Activo',nacimiento:nac,telefono:'3000000000',correo:'',direccion:'',consent:true});
   const bm=pad(t.getMonth()+1);
-  return {...demoKids(),config:{},usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor/Pastora','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Voluntario','2001-03-08')},
-  eventos:{e1:{titulo:'Servicio dominical (ejemplo)',fecha:iso(sun),inicio:'09:00',fin:'11:00',repetir:'semanal',categoria:'culto',lugar:'Auditorio',encargados:['a'],participantes:['b','c'],nota:''},
+  return {...demoKids(),...demoSongs(),plantillas:{},recordatorios:{},config:{},usuarios:{a:u('Persona','Ejemplo Uno','0000001','Pastor/Pastora','1980-'+bm+'-12'),b:u('Persona','Ejemplo Dos','0000002','Líder','1992-'+bm+'-27'),c:u('Persona','Ejemplo Tres','0000003','Voluntario','2001-03-08')},
+  eventos:{e1:{titulo:'Servicio dominical (ejemplo)',fecha:iso(sun),inicio:'09:00',fin:'11:00',repetir:'semanal',categoria:'culto',lugar:'Auditorio',encargados:['a'],participantes:['b','c'],nota:'',mam:{items:BASE[0].items.map(x=>({...x}))}},
     e2:{titulo:'Reunión de líderes (ejemplo)',fecha:d(1),inicio:'19:00',fin:'20:30',repetir:'no',categoria:'reunion',lugar:'Sala 2',encargados:['b'],participantes:['a'],nota:''},
     e3:{titulo:'Ensayo de alabanza (ejemplo)',fecha:d(3),inicio:'18:00',fin:'20:00',repetir:'semanal',categoria:'actividad',lugar:'Auditorio',encargados:['c'],participantes:[],nota:''}},
   ofrendas:{o1:{fecha:today(),tipo:'Ofrenda',concepto:'Ofrenda de ejemplo',persona:'',metodo:'Efectivo',monto:250000},o2:{fecha:today(),tipo:'Diezmo',concepto:'Diezmo de ejemplo',persona:'b',metodo:'Transferencia',monto:180000},o3:{fecha:today(),tipo:'Egreso',concepto:'Servicios públicos (ejemplo)',persona:'',metodo:'Transferencia',monto:95000}}};
@@ -99,12 +99,15 @@ const PERMS=[
  ['usuarios_ver','Usuarios','Ver el directorio'],
  ['usuarios_editar','Usuarios','Registrar, editar, eliminar y exportar'],
  ['kids_ver','Kids','Ver asistencia, calendario y palabra'],
- ['kids_editar','Kids','Registrar personas y asistencia, agendar y subir la palabra']
+ ['kids_editar','Kids','Registrar personas y asistencia, agendar y subir la palabra'],
+ ['recordatorios_enviar','Recordatorios','Ver los recordatorios y enviarlos por WhatsApp'],
+ ['alabanza_ver','Alabanza','Ver canciones, letras y acordes'],
+ ['alabanza_editar','Alabanza','Agregar, editar y eliminar canciones']
 ];
 const DEF={
- pastor:['biblia_ver','calendario_ver','calendario_editar','ofrendas_ver','ofrendas_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar'],
- lider:['biblia_ver','calendario_ver','calendario_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar'],
- voluntario:['biblia_ver','calendario_ver'],
+ pastor:['biblia_ver','calendario_ver','calendario_editar','ofrendas_ver','ofrendas_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar','alabanza_ver','alabanza_editar','recordatorios_enviar'],
+ lider:['biblia_ver','calendario_ver','calendario_editar','usuarios_ver','usuarios_editar','kids_ver','kids_editar','alabanza_ver','alabanza_editar','recordatorios_enviar'],
+ voluntario:['biblia_ver','calendario_ver','alabanza_ver'],
  visitante:['biblia_ver','calendario_ver']
 };
 /* los permisos solo los cambia el administrador del sistema (dueño de la plataforma) */
@@ -138,6 +141,8 @@ function drawWho(){
 /* ---------- iconos y navegación ---------- */
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',coin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .6 3.2 2.6 3.5 5"/>'};
 IC.kids='<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.500-.5 3.5-2M9 9.500v.5M15 9.500v.5"/>';
+IC.music='<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>';
+IC.bell='<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/>';
 IC.lock='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>';
 const icon=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
 const MODS=[
@@ -147,10 +152,12 @@ const MODS=[
  {id:'calendario',t:'Calendario',i:'cal',sub:[['calendario','Ver calendario'],['calendario-nuevo','Nuevo evento']]},
  {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario']]},
  {id:'kids',t:'Kids',i:'kids',sub:[['kids','Asistencia'],['kids-registro','Registro Kids'],['kids-calendario','Calendario Kids'],['kids-palabra','Palabra del día']]},
+ {id:'recordatorios',t:'Recordatorios',i:'bell'},
+ {id:'alabanza',t:'Alabanza',i:'music',sub:[['alabanza','Canciones'],['alabanza-nueva','Nueva canción']]},
  {id:'permisos',t:'Roles y permisos',i:'lock',sub:[['permisos','Permisos por rol'],['permisos-persona','Permisos por persona']]}
 ];
-const NEED={'ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar'};
-const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',kids:'kids_ver',permisos:'permisos'};
+const NEED={'ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar','alabanza-nueva':'alabanza_editar'};
+const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',kids:'kids_ver',alabanza:'alabanza_ver',recordatorios:'recordatorios_enviar',permisos:'permisos'};
 const allowed=r=>{const m=MODNEED[r.split('-')[0]];return (!m||can(m))&&(!NEED[r]||can(NEED[r]))};
 let route='inicio', openMods={}, fresh='';
 const modOf=r=>MODS.find(m=>m.id===r.split('-')[0])||MODS[0];
@@ -169,6 +176,7 @@ function show(r){
   const ok=allowed(r);
   if(r==='ofrendas-nueva'){route='ofrendas';action=()=>ofForm()}
   if(r==='usuarios-nuevo'){route='usuarios';action=()=>userForm()}
+  if(r==='alabanza-nueva'){route='alabanza';action=()=>songForm()}
   if(r==='calendario-nuevo'){route='calendario';action=()=>eventForm()}
   if(!ok)action=null;
   drawNav();$('#view').scrollTop=0;
@@ -179,7 +187,7 @@ function enter(){const v=$('#view');v.classList.remove('enter');void v.offsetWid
 function render(){
   const v=$('#view');
   if(!allowed(route.split('-')[0])){v.innerHTML='<div class="empty">Este rol no tiene acceso a este módulo.</div>';return}
-  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,kids:vKids,'kids-registro':vKids,'kids-calendario':vKids,'kids-palabra':vKids,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
+  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,recordatorios:vRecord,alabanza:vAlabanza,kids:vKids,'kids-registro':vKids,'kids-calendario':vKids,'kids-palabra':vKids,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
 }
 function refresh(){
   drawWho();drawNav();
@@ -188,6 +196,8 @@ function refresh(){
   if(route==='permisos'){if(!dirty)render();return}
   if(route==='permisos-persona')return drawPeople();
   if(route.startsWith('kids'))return drawKids();
+  if(route==='alabanza')return drawSongs();
+  if(route==='recordatorios')return drawRec();
   if(route==='usuarios')drawUsers();else if(route==='ofrendas')drawOf();else if(route==='calendario')drawCal();else if(route==='inicio')vInicio($('#view'));
 }
 
@@ -663,8 +673,9 @@ function eventDetail(id,day,col='eventos'){
   if(id.startsWith('bd-')){modal('Cumpleaños',`<p>${esc('Cumpleaños de '+nameOf(id.slice(3)))}</p><p class="mut">Se crea automáticamente a partir de la fecha de nacimiento registrada en Usuarios.</p>`);return}
   const e=S()[col][id];if(!e)return;
   const ppl=a=>a?.length?a.map(x=>`<span class="tag">${esc(nameOf(x))}</span>`).join(' '):'<span class="mut">Nadie asignado</span>';
-  const m=modal(e.titulo,`<p><b>${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><br>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)} · ${REP[e.repetir]||''}</p><p>${CATS[e.categoria]||''}${e.lugar?' · '+esc(e.lugar):''}</p><p><b>Encargados</b><br>${ppl(e.encargados)}</p><p><b>Participantes</b><br>${ppl(e.participantes)}</p>${e.nota?`<p class="pre">${esc(e.nota)}</p>`:''}`,
-    (can(editKey(col))?'<button class="btn dan push" id="del">Eliminar</button><button class="btn pri" id="ed">Editar</button>':'')+'<button class="btn" id="cp">Copiar invitación</button>');
+  const m=modal(e.titulo,`<p><b>${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b><br>${e.todoDia?'Todo el día':esc(e.inicio)+' – '+esc(e.fin)} · ${REP[e.repetir]||''}</p><p>${CATS[e.categoria]||''}${e.lugar?' · '+esc(e.lugar):''}</p>${e.mam?.items?.length?`<p class="mut">Minuto a minuto: ${e.mam.items.length} ítems, termina a las ${h12(mamStart(e)+e.mam.items.reduce((t,x)=>t+(+x.min||0),0))}</p>`:''}<p><b>Encargados</b><br>${ppl(e.encargados)}</p><p><b>Participantes</b><br>${ppl(e.participantes)}</p>${e.nota?`<p class="pre">${esc(e.nota)}</p>`:''}`,
+    (can(editKey(col))?'<button class="btn dan push" id="del">Eliminar</button><button class="btn pri" id="ed">Editar</button>':'')+'<button class="btn" id="mm">Minuto a minuto</button><button class="btn" id="cp">Copiar invitación</button>');
+  $('#mm',m).onclick=()=>mamEditor(id,day||e.fecha,col);
   if(can(editKey(col)))$('#ed',m).onclick=()=>eventForm(id,{},col);
   $('#cp',m).onclick=()=>copy(`${e.titulo}\n${cap(fmt(pd(day||e.fecha),{weekday:'long',day:'numeric',month:'long'}))}, ${e.todoDia?'todo el día':e.inicio+' a '+e.fin}${e.lugar?'\nLugar: '+e.lugar:''}${e.encargados?.length?'\nEncargados: '+e.encargados.map(nameOf).join(', '):''}${e.participantes?.length?'\nParticipantes: '+e.participantes.map(nameOf).join(', '):''}${e.nota?'\n'+e.nota:''}`);
   if(can(editKey(col)))$('#del',m).onclick=()=>confirmDel(e.repetir!=='no'?`¿Eliminar “${e.titulo}” y todas sus repeticiones?`:`¿Eliminar “${e.titulo}”?`,()=>remove(col,id));
@@ -690,6 +701,7 @@ function eventForm(id,pre={},col='eventos'){
     <label>Lugar<input type="text" name="lugar" id="e-l" value="${esc(e.lugar)}"></label>
     ${people('encargados','Encargados')}${people('participantes','Participantes')}
     <label class="full">Notas<textarea name="nota" id="e-n" rows="3">${esc(e.nota)}</textarea></label>
+    ${id?'':`<label class="full">Minuto a minuto<select name="plantilla" id="e-p"><option value="">Sin plantilla (lo armo después)</option>${tplOptions()}</select></label>`}
     <div class="warn full" id="ew" hidden></div><p class="err full m0" id="eerr" role="alert"></p></form>`,
     `<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Agendar'}</button>`);
   const form=$('#ef',m);
@@ -701,10 +713,156 @@ function eventForm(id,pre={},col='eventos'){
     if(!o.titulo||!o.fecha)return err('Escribe el título y la fecha.');
     if(!o.todoDia&&!(mins(o.fin)>mins(o.inicio)))return err('La hora de fin debe ser posterior a la de inicio.');
     if(o.hasta&&o.hasta<o.fecha)return err('“Repetir hasta” debe ser posterior a la fecha del evento.');
+    if(id&&e.mam)o.mam=e.mam;
+    const tp=$('#e-p',m)?.value;if(!id&&tp)o.mam={items:tplItems(tp)};
     $('#ok',m).disabled=true;if(kids)KC=pd(o.fecha);else C.date=pd(o.fecha);
     if(await save(col,id||uid(),o)){closeModal();toast(id?'Cambios guardados':'Evento agendado')}else $('#ok',m).disabled=false;
   };
   $('#ok',m).onclick=submit;form.addEventListener('submit',ev=>{ev.preventDefault();submit()});
+}
+
+/* ---------- Minuto a minuto ---------- */
+const BASE=[
+ {id:'base:0',nombre:'Servicio general',items:[
+  {item:'Video',min:1,obs:'Video conteo',host:'Medios'},{item:'Apertura',min:3,obs:'',host:''},{item:'Alabanza',min:20,obs:'',host:''},
+  {item:'Anuncios',min:5,obs:'',host:''},{item:'Ofrenda',min:5,obs:'',host:''},{item:'Palabra',min:40,obs:'',host:''},
+  {item:'Ministración',min:3,obs:'',host:''},{item:'Cierre',min:2,obs:'',host:''}]},
+ {id:'base:1',nombre:'Reunión sencilla',items:[
+  {item:'Bienvenida',min:5,obs:'',host:''},{item:'Oración',min:5,obs:'',host:''},{item:'Desarrollo del tema',min:30,obs:'',host:''},{item:'Cierre',min:5,obs:'',host:''}]},
+ {id:'base:2',nombre:'Clase Kids',items:[
+  {item:'Bienvenida',min:10,obs:'',host:''},{item:'Alabanza',min:10,obs:'',host:''},{item:'Palabra',min:20,obs:'',host:''},
+  {item:'Actividad',min:15,obs:'',host:''},{item:'Cierre',min:5,obs:'',host:''}]}
+];
+const tplList=()=>[...BASE.map(b=>({...b,propia:false})),...list('plantillas').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es')).map(x=>({id:x.id,nombre:x.nombre,items:x.items||[],propia:true}))];
+const tplOptions=()=>{const t=tplList();return `<optgroup label="Del sistema">${t.filter(x=>!x.propia).map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</optgroup>`+(t.some(x=>x.propia)?`<optgroup label="Mis plantillas">${t.filter(x=>x.propia).map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</optgroup>`:'')};
+const tplItems=id=>(tplList().find(x=>x.id===id)?.items||[]).map(x=>({item:x.item||'',min:+x.min||0,obs:x.obs||'',host:x.host||''}));
+const h12=m=>{m=((Math.round(m)%1440)+1440)%1440;const h=Math.floor(m/60);return (h%12||12)+':'+pad(m%60)+(h<12?' a. m.':' p. m.')};
+const minTxt=n=>n+(n===1?' Minuto':' Minutos');
+const mamStart=e=>e.todoDia?540:mins(e.inicio||'09:00');
+const mamRows=(e,items)=>{let t=mamStart(e);return items.map(it=>{const x={...it,t};t+=Math.max(0,+it.min||0);return x})};
+const sheetDate=day=>{const d=pd(day);return fmt(d,{weekday:'long'}).toUpperCase()+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+
+function drawSheet(e,day,items){
+  const W=1060,K=2,cols=[105,112,150,524,169],X=[0];cols.forEach((w,i)=>X.push(X[i]+w));
+  const F='Arial, Helvetica, sans-serif',LH=25,rows=mamRows(e,items);
+  const mc=document.createElement('canvas').getContext('2d');
+  const wrap=(text,mw,bold)=>{mc.font=(bold?'bold ':'')+'20px '+F;const out=[];String(text||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).filter(Boolean).forEach(w=>{const t=line?line+' '+w:w;if(mc.measureText(t).width>mw&&line){out.push(line);line=w}else line=t});out.push(line)});return out};
+  const lay=rows.map(x=>{const L={item:wrap(x.item.toUpperCase(),cols[2]-16,true),obs:wrap(x.obs,cols[3]-24,false),host:wrap(x.host,cols[4]-16,true)};return {x,L,h:Math.max(54,Math.max(L.item.length,L.obs.length,L.host.length)*LH+24)}});
+  const TH=32,DH=32,HH=34,FH=38,H=TH+DH+HH+lay.reduce((t,r)=>t+r.h,0)+FH;
+  const cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;
+  const c=cv.getContext('2d');c.scale(K,K);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='middle';c.textAlign='center';
+  const txt=(lines,cx,top,h,font,color)=>{c.font=font;c.fillStyle=color;const y0=top+h/2-(lines.length-1)*LH/2;lines.forEach((l,i)=>c.fillText(l,cx,y0+i*LH))};
+  let y=0;
+  c.fillStyle='#000';c.fillRect(0,y,W,TH);txt([String(e.titulo||'').toUpperCase()],W/2,y,TH,'18px '+F,'#fff');y+=TH;
+  c.fillStyle='#4a86c9';c.fillRect(0,y,W,DH);txt([sheetDate(day)],W/2,y,DH,'18px '+F,'#fff');y+=DH;
+  c.fillStyle='#000';c.fillRect(0,y,W,HH);
+  ['HORA','TIEMPO','ITEM','OBSERVACIONES','ANFITRION'].forEach((t,i)=>txt([t],(X[i]+X[i+1])/2,y,HH,'bold 20px '+F,'#fff'));
+  c.strokeStyle='#fff';c.lineWidth=1;for(let i=1;i<5;i++){c.beginPath();c.moveTo(X[i],y);c.lineTo(X[i],y+HH);c.stroke()}
+  y+=HH;
+  lay.forEach(({x,L,h})=>{
+    c.fillStyle='#000';c.fillRect(0,y,cols[0],h);
+    txt([h12(x.t)],cols[0]/2,y,h,'bold 20px '+F,'#fff');
+    c.strokeStyle='#000';c.lineWidth=1.5;
+    for(let i=1;i<5;i++)c.strokeRect(X[i]+.75,y+.75,cols[i]-1.5,h-1.5);
+    txt([minTxt(Math.max(0,+x.min||0))],(X[1]+X[2])/2,y,h,'20px '+F,'#000');
+    txt(L.item,(X[2]+X[3])/2,y,h,'bold 20px '+F,'#000');
+    txt(L.obs,(X[3]+X[4])/2,y,h,'20px '+F,'#000');
+    txt(L.host,(X[4]+X[5])/2,y,h,'bold 20px '+F,'#000');
+    y+=h;
+  });
+  c.fillStyle='#000';c.fillRect(0,y,W,FH);txt(['FIN DE LA REUNION'],W/2,y,FH,'bold 20px '+F,'#fff');
+  return cv;
+}
+function makePdf(jpg,w,h){
+  const pw=595,ph=Math.round(pw*h/w*100)/100,te=new TextEncoder(),parts=[],off=[];let len=0;
+  const put=x=>{const b=typeof x==='string'?te.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body,stream)=>{off[n]=len;put(n+' 0 obj\n'+body+'\n');if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+  put('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  obj(4,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>',jpg);
+  const cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+  obj(5,'<< /Length '+cs.length+' >>',cs);
+  const x=len;
+  put('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
+  const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out;
+}
+async function mamDownload(kind,e,day,items){
+  if(!dl)return toast('La descarga no está disponible en esta vista.');
+  try{
+    const cv=drawSheet(e,day,items);
+    const jpg=await new Promise(res=>cv.toBlob(res,'image/jpeg',.92));
+    const data=kind==='pdf'?new Blob([makePdf(new Uint8Array(await jpg.arrayBuffer()),cv.width,cv.height)],{type:'application/pdf'}):jpg;
+    const slug=norm(e.titulo||'evento').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'evento';
+    await dl.save({filename:`minuto-a-minuto-${slug}-${day}.${kind==='pdf'?'pdf':'jpg'}`,data});
+  }catch(err){toast('No se descargó el archivo.')}
+}
+function mamEditor(id,day,col='eventos'){
+  const e0=S()[col][id];if(!e0)return;
+  const edit=can(editKey(col));
+  let items=(e0.mam?.items||[]).map(x=>({item:x.item||'',min:+x.min||0,obs:x.obs||'',host:x.host||''}));
+  const m=modal('Minuto a minuto · '+e0.titulo,`<p class="mut m0">${esc(longDate(day))} · inicia a las ${h12(mamStart(e0))}${e0.repetir&&e0.repetir!=='no'?' · el mismo formato sirve para todas las repeticiones; la fecha cambia sola':''}</p>
+    ${edit?`<div class="row mt8"><select id="mt" class="grow" aria-label="Plantilla">${tplOptions()}</select><button class="btn" id="mtapply">Usar plantilla</button><button class="btn dan" id="mtdel" hidden>Eliminar plantilla</button></div>`:''}
+    <div class="tbl mt8"><table class="mam"><thead><tr><th>Hora</th><th>Min</th><th>Ítem</th><th>Observaciones</th><th>Anfitrión</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <p class="mut" id="mend"></p>
+    ${edit?`<div class="row"><button class="btn" id="madd">Agregar fila</button></div><div class="row mt8" id="mtbox" hidden><input type="text" id="mtn" class="grow" placeholder="Nombre de la plantilla"><button class="btn pri" id="mtok">Guardar plantilla</button></div>`:''}
+    <p class="err m0" id="merr" role="alert"></p>`,
+    `<button class="btn push" data-x>Cerrar</button>${edit?'<button class="btn" id="mtpl">Guardar como plantilla</button>':''}<button class="btn" id="mpdf">Descargar PDF</button><button class="btn" id="mjpg">Descargar JPG</button>${edit?'<button class="btn pri" id="msave">Guardar</button>':''}`);
+  m.querySelector('.modal').classList.add('wide');
+  const err=t=>{$('#merr',m).textContent=t};
+  const paint=()=>{
+    const rows=mamRows(e0,items);
+    $$('[data-t]',m).forEach(td=>td.textContent=h12(rows[+td.dataset.t]?.t||0));
+    $('#mend',m).textContent=items.length?`Termina a las ${h12(mamStart(e0)+items.reduce((t,x)=>t+(+x.min||0),0))} · ${items.reduce((t,x)=>t+(+x.min||0),0)} minutos en total`:'';
+  };
+  const draw=focus=>{
+    const dis=edit?'':'disabled';
+    $('#mrows',m).innerHTML=items.length?mamRows(e0,items).map((x,i)=>`<tr><td class="mh" data-t="${i}">${h12(x.t)}</td>
+      <td><input type="number" class="mn" id="m-${i}-min" data-i="${i}" data-f="min" min="0" max="600" value="${x.min}" ${dis} aria-label="Minutos"></td>
+      <td><input type="text" id="m-${i}-item" data-i="${i}" data-f="item" value="${esc(x.item)}" ${dis} aria-label="Ítem"></td>
+      <td><textarea id="m-${i}-obs" rows="2" data-i="${i}" data-f="obs" ${dis} aria-label="Observaciones">${esc(x.obs)}</textarea></td>
+      <td><input type="text" id="m-${i}-host" data-i="${i}" data-f="host" value="${esc(x.host)}" ${dis} aria-label="Anfitrión"></td>
+      <td class="mact">${edit?`<button class="btn sm" data-mv="${i}:-1" aria-label="Subir">↑</button><button class="btn sm" data-mv="${i}:1" aria-label="Bajar">↓</button><button class="btn sm dan" data-rm="${i}" aria-label="Quitar fila">✕</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6"><div class="empty">${edit?'Este evento todavía no tiene minuto a minuto. Elige una plantilla o agrega filas.':'Este evento todavía no tiene minuto a minuto.'}</div></td></tr>`;
+    paint();if(focus!=null)document.getElementById('m-'+focus+'-item')?.focus();
+  };
+  draw();
+  m.addEventListener('input',ev=>{const t=ev.target,i=t.dataset.i;if(i==null)return;items[+i][t.dataset.f]=t.dataset.f==='min'?Math.max(0,Math.min(600,Math.round(+t.value||0))):t.value;if(t.dataset.f==='min')paint()});
+  m.addEventListener('click',ev=>{
+    const mv=ev.target.closest('[data-mv]'),rm=ev.target.closest('[data-rm]');
+    if(mv){const [i,d]=mv.dataset.mv.split(':').map(Number),j=i+d;if(j>=0&&j<items.length){[items[i],items[j]]=[items[j],items[i]];draw();document.querySelector(`[data-mv="${j}:${d}"]`)?.focus()}}
+    if(rm){items.splice(+rm.dataset.rm,1);draw()}
+  });
+  const sel=$('#mt',m);
+  if(sel){
+    const sync=()=>{$('#mtdel',m).hidden=!tplList().find(x=>x.id===sel.value)?.propia};sync();
+    sel.onchange=sync;
+    $('#mtapply',m).onclick=()=>{items=tplItems(sel.value);err('');draw();toast('Plantilla aplicada. Ajusta lo que necesites y guarda.')};
+    $('#mtdel',m).onclick=()=>confirmDel('¿Eliminar esta plantilla? Los eventos que ya la usaron no cambian.',async()=>{await remove('plantillas',sel.value);toast('Plantilla eliminada');mamEditor(id,day,col)});
+    $('#madd',m).onclick=()=>{items.push({item:'',min:5,obs:'',host:''});draw(items.length-1)};
+  }
+  const clean=()=>{
+    if(!items.length){err('Agrega al menos una fila.');return null}
+    if(items.some(x=>!x.item.trim())){err('Cada fila necesita un nombre de ítem.');return null}
+    err('');return items.map(x=>({item:x.item.trim(),min:Math.max(0,Math.round(+x.min||0)),obs:String(x.obs||'').trim(),host:String(x.host||'').trim()}));
+  };
+  const withItems=fn=>()=>{const c=clean();if(c)fn(c)};
+  $('#mpdf',m).onclick=withItems(c=>mamDownload('pdf',e0,day,c));
+  $('#mjpg',m).onclick=withItems(c=>mamDownload('jpg',e0,day,c));
+  if(edit){
+    $('#msave',m).onclick=withItems(async c=>{
+      $('#msave',m).disabled=true;
+      if(await save(col,id,{...(S()[col][id]||e0),mam:{items:c}}))toast('Minuto a minuto guardado');
+      $('#msave',m).disabled=false;
+    });
+    $('#mtpl',m).onclick=withItems(()=>{$('#mtbox',m).hidden=false;$('#mtn',m).focus()});
+    $('#mtok',m).onclick=withItems(async c=>{
+      const nombre=$('#mtn',m).value.trim();if(!nombre)return err('Escribe un nombre para la plantilla.');
+      if(tplList().some(x=>norm(x.nombre)===norm(nombre)))return err('Ya existe una plantilla con ese nombre.');
+      if(await save('plantillas',uid(),{nombre,items:c.map(x=>({...x}))})){toast('Plantilla guardada');mamEditor(id,day,col)}
+    });
+    $('#mtn',m).addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#mtok',m).click()}});
+  }
 }
 
 /* ---------- Kids ---------- */
@@ -848,6 +1006,201 @@ function wordForm(date){
   };
   $('#ok',m).onclick=submit;$('#wf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
   if($('#del',m))$('#del',m).onclick=()=>confirmDel('¿Eliminar la palabra de este día y su archivo?',async()=>{await remove('kids_palabra',date);if(!S().kids_palabra[date])drop(w.archivo)});
+}
+
+/* ---------- Alabanza ---------- */
+const INSTR=['Piano','Guitarra','Bajo','Batería'];
+const SN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const CH=/^([A-G][#b]?)((?:m|M|maj|min|dim|aug|sus|add|[0-9#b+\-()º°])*)(?:\/([A-G][#b]?))?$/;
+const NIDX=n=>{let i=SN.indexOf(n);return i<0?FN.indexOf(n):i};
+const tNote=(n,k)=>(n.includes('b')?FN:SN)[(NIDX(n)+k+120)%12];
+const tChord=(t,k)=>{const m=CH.exec(t);return m?tNote(m[1],k)+m[2]+(m[3]?'/'+tNote(m[3],k):''):t};
+const isChordLine=l=>{const w=l.trim().split(/\s+/).filter(Boolean);return w.length>0&&w.some(x=>CH.test(x))&&w.every(x=>CH.test(x)||/^[|%.\-–x0-9()]+$/.test(x))};
+const transposeText=(t,k)=>!k?t:String(t||'').split('\n').map(l=>isChordLine(l)?l.replace(/\S+/g,x=>tChord(x,k)):l).join('\n');
+function demoSongs(){
+  return {canciones:{s1:{titulo:'Canción de ejemplo',autor:'Autor de ejemplo',tono:'G',bpm:72,
+    letra:'Verso 1\nTe alabo, Señor, con todo mi ser\nTu gracia me sostiene\n\nCoro\nSanto, santo eres tú\nDigno de toda gloria',
+    acordes:[{inst:'Piano',texto:'Verso 1\nG       D/F#\nTe alabo, Señor, con todo mi ser\nEm      C\nTu gracia me sostiene\n\nCoro\nC    G    D\nSanto, santo eres tú'},
+      {inst:'Guitarra',texto:'G  D  Em  C\nC  G  D  D\n(capo 2)'},
+      {inst:'Bajo',texto:'G  D  E  C\nC  G  D  D'},
+      {inst:'Batería',texto:'Verso: hi-hat en corcheas, bombo en 1 y 3\nCoro: crash en 1, caja en 2 y 4'}]}}};
+}
+let sq='',sTr=0,sFs=15;
+const songs=()=>list('canciones').sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
+function vAlabanza(v){
+  const edit=can('alabanza_editar');
+  v.innerHTML=`<div class="row mb14"><input type="search" id="sq" class="grow" placeholder="Buscar por título, autor o letra" value="${esc(sq)}">${edit?'<button class="btn pri" id="snew">Nueva canción</button>':''}</div><div id="slist"></div>`;
+  $('#sq',v).addEventListener('input',e=>{sq=e.target.value;drawSongs()});
+  if($('#snew',v))$('#snew',v).onclick=()=>songForm();
+  $('#slist',v).addEventListener('click',e=>{const b=e.target.closest('[data-song]');if(b)songView(b.dataset.song)});
+  drawSongs();
+}
+function drawSongs(){
+  const el=$('#slist');if(!el)return;
+  const q=norm(sq),all=songs(),r=all.filter(x=>norm([x.titulo,x.autor,x.letra].join(' ')).includes(q));
+  el.innerHTML=!all.length?'<div class="empty">Aún no hay canciones. Agrega la primera con "Nueva canción".</div>':!r.length?'<div class="empty">No hay canciones con esa búsqueda.</div>':
+    `<div class="grid songs">${r.map(x=>`<button class="card hit song" data-song="${x.id}"><b>${esc(x.tono?'Tono '+x.tono:'Sin tono')}${x.bpm?' · '+esc(x.bpm)+' bpm':''}</b>${esc(x.titulo)}<span class="mut sub2">${esc(x.autor||'')}</span><span class="tags">${(x.acordes||[]).map(a=>`<span class="tag">${esc(a.inst)}${a.archivo?' · PDF':''}</span>`).join('')}</span></button>`).join('')}</div>`;
+}
+function songView(id){
+  const x=S().canciones[id];if(!x)return;sTr=0;
+  const tabs=[{k:'Letra',t:x.letra||''},...(x.acordes||[]).map(a=>({k:a.inst,t:a.texto,f:a.archivo}))];let cur=0;
+  const m=modal(x.titulo,`<div class="row mb14"><span class="mut" id="sinfo"></span><span class="grow"></span>
+    <span class="row nowrap">Tono <button class="btn sm" data-tr="-1" aria-label="Bajar un semitono">−</button><b id="str"></b><button class="btn sm" data-tr="1" aria-label="Subir un semitono">+</button></span>
+    <span class="row nowrap">Letra <button class="btn sm" data-fs="-1" aria-label="Letra más pequeña">A−</button><button class="btn sm" data-fs="1" aria-label="Letra más grande">A+</button></span></div>
+    <nav class="seg ktabs" id="stabs">${tabs.map((t,i)=>`<button data-tab="${i}">${esc(t.k)}</button>`).join('')}</nav><pre class="chart" id="schart" tabindex="0"></pre><div id="sfile"></div>`,
+    `${can('alabanza_editar')?'<button class="btn push" id="sedit">Editar</button>':''}<button class="btn" id="scopy">Copiar</button><button class="btn pri" data-x>Cerrar</button>`);
+  m.querySelector('.modal').classList.add('wide');
+  const paint=()=>{
+    const t=tabs[cur],noT=norm(t.k).startsWith('bater');
+    $('#schart',m).textContent=(noT?t.t:transposeText(t.t,sTr))||(t.f?'Este instrumento solo tiene un PDF adjunto.':'Aún no hay nada escrito aquí.');
+    $('#sfile',m).innerHTML=t.f&&/^[\w-]+$/.test(t.f.id)?`<p class="m0 sfile"><a class="btn" href="/_blob/${t.f.id}" target="_blank" rel="noopener">Abrir PDF: ${esc(t.f.nombre)}</a></p>`:'';
+    $('#schart',m).style.fontSize=sFs+'px';
+    $$('#stabs button',m).forEach((b,i)=>b.classList.toggle('on',i===cur));
+    const tn=x.tono?(CH.test(x.tono)?tChord(x.tono,sTr):x.tono):'';
+    $('#str',m).textContent=sTr?(sTr>0?'+':'')+sTr:'0';
+    $('#sinfo',m).textContent=[x.autor,tn?'Tono '+tn:'',x.bpm?x.bpm+' bpm':''].filter(Boolean).join(' · ');
+  };
+  m.addEventListener('click',e=>{
+    const t=e.target.closest('[data-tab]');if(t){cur=+t.dataset.tab;paint()}
+    const r=e.target.closest('[data-tr]');if(r){sTr=(sTr+ +r.dataset.tr+12)%12;if(sTr>6)sTr-=12;paint()}
+    const f=e.target.closest('[data-fs]');if(f){sFs=Math.max(11,Math.min(30,sFs+ +f.dataset.fs*2));paint()}
+  });
+  $('#scopy',m).onclick=()=>copy($('#schart',m).textContent);
+  if($('#sedit',m))$('#sedit',m).onclick=()=>songForm(id);
+  paint();
+}
+function songForm(id){
+  if(!can('alabanza_editar'))return;
+  const x=id?S().canciones[id]:{};if(!x)return;
+  const have=Object.fromEntries((x.acordes||[]).map(a=>[a.inst,a.texto]));
+  const extra=(x.acordes||[]).filter(a=>!INSTR.includes(a.inst));
+  const upload=assets&&!demo,cur=Object.fromEntries((x.acordes||[]).filter(a=>a.archivo).map(a=>[a.inst,a.archivo]));
+  const ta=(n,t)=>`<div class="full blk"><label class="inst">${esc(n)}<textarea rows="5" class="mono" data-inst="${esc(n)}" placeholder="Acordes, notas o patrón de ${esc(n.toLowerCase())}">${esc(t)}</textarea></label>${upload?`<label class="pdfin">PDF de ${esc(n.toLowerCase())} (opcional, máximo 20 MB)<input type="file" accept="application/pdf" data-pdf="${esc(n)}"></label>${cur[n]?`<label class="chk"><input type="checkbox" data-rm="${esc(n)}"> Quitar el PDF actual (${esc(cur[n].nombre)})</label>`:''}`:''}</div>`;
+  const m=modal(id?'Editar canción':'Nueva canción',`<form class="form" id="sf" novalidate>
+    <label class="full">Título *<input type="text" name="titulo" id="s-t" value="${esc(x.titulo)}"></label>
+    <label>Autor o ministerio<input type="text" name="autor" value="${esc(x.autor)}"></label>
+    <label>Tono<input type="text" name="tono" placeholder="Ej. G o Am" value="${esc(x.tono)}"></label>
+    <label>BPM<input type="number" name="bpm" min="30" max="240" value="${esc(x.bpm)}"></label>
+    <label class="full">Letra<textarea name="letra" rows="10" class="mono" id="s-l">${esc(x.letra)}</textarea></label>
+    <h3 class="full m0">Acordes por instrumento</h3>
+    <p class="mut full m0">Escribe los acordes en una línea sobre la letra o en una progresión (G D Em C). Al ver la canción puedes subir o bajar el tono.${upload?' También puedes adjuntar un PDF por instrumento.':demo?' En el modo de ejemplo no se suben PDF.':' En esta vista no se pueden subir PDF.'}</p>
+    ${INSTR.map(n=>ta(n,have[n]||'')).join('')}<div class="full" id="sextra">${extra.map(a=>ta(a.inst,a.texto)).join('')}</div>
+    <div class="full row"><input type="text" id="s-new" class="grow" placeholder="Otro instrumento (Ej. Violín, Coros)"><button type="button" class="btn" id="s-add">Agregar instrumento</button></div>
+    <p class="err full m0" id="serr" role="alert"></p></form>`,
+    `${id?'<button class="btn dan push" id="del">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Guardar canción'}</button>`);
+  m.querySelector('.modal').classList.add('wide');
+  $('#s-add',m).onclick=()=>{
+    const n=$('#s-new',m).value.trim(),err=t=>{$('#serr',m).textContent=t};
+    if(!n)return err('Escribe el nombre del instrumento.');
+    if($$('[data-inst]',m).some(t=>norm(t.dataset.inst)===norm(n)))return err('Ese instrumento ya está en la lista.');
+    err('');$('#sextra',m).insertAdjacentHTML('beforeend',ta(n,''));$('#s-new',m).value='';$$('#sextra textarea',m).pop()?.focus();
+  };
+  const submit=async()=>{
+    const o={};for(const [n,v] of new FormData($('#sf',m)))if(!n.startsWith('_'))o[n]=String(v).trim();
+    const err=t=>{$('#serr',m).textContent=t};
+    if(!o.titulo)return err('Escribe el título de la canción.');
+    if(o.bpm){const b=Math.round(+o.bpm);if(!(b>=30&&b<=240))return err('Los BPM deben estar entre 30 y 240.');o.bpm=b}else delete o.bpm;
+    if(songs().some(z=>z.id!==id&&norm(z.titulo)===norm(o.titulo)))return err('Ya existe una canción con ese título.');
+    const pdfOf=n=>[...$$('[data-pdf]',m)].find(i=>i.dataset.pdf===n)?.files[0],rmOf=n=>[...$$('[data-rm]',m)].find(i=>i.dataset.rm===n)?.checked;
+    for(const t of $$('[data-inst]',m)){const f=pdfOf(t.dataset.inst);
+      if(f&&f.type!=='application/pdf')return err(`El archivo de ${t.dataset.inst} debe ser un PDF.`);
+      if(f&&f.size>20*1024*1024)return err(`El PDF de ${t.dataset.inst} supera los 20 MB.`)}
+    $('#ok',m).disabled=true;err('');const nid=id||uid(),fresh=[];
+    o.acordes=[];
+    try{
+      for(const t of $$('[data-inst]',m)){
+        const n=t.dataset.inst,a={inst:n,texto:t.value.replace(/\s+$/,'')},f=pdfOf(n);
+        if(f){err(`Subiendo PDF de ${n}…`);const up=await assets.upload(f);a.archivo={id:up.id,nombre:f.name,tipo:'application/pdf'};fresh.push(up.id)}
+        else if(cur[n]&&!rmOf(n))a.archivo=cur[n];
+        if(a.texto.trim()||a.archivo)o.acordes.push(a);
+      }
+    }catch(e){fresh.forEach(i=>assets.delete(i).catch(()=>{}));$('#ok',m).disabled=false;return err('No se pudo subir un PDF. Inténtalo de nuevo.')}
+    err('');
+    if(await save('canciones',nid,o)){
+      const keep=new Set(o.acordes.map(a=>a.archivo?.id).filter(Boolean));
+      Object.values(cur).forEach(a=>{if(!keep.has(a.id))assets.delete(a.id).catch(()=>{})});
+      closeModal();toast(id?'Cambios guardados':'Canción guardada');
+    }else{fresh.forEach(i=>assets.delete(i).catch(()=>{}));$('#ok',m).disabled=false}
+  };
+  $('#ok',m).onclick=submit;$('#sf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
+  if(id)$('#del',m).onclick=()=>confirmDel(`¿Eliminar "${x.titulo}" con su letra y acordes?`,async()=>{await remove('canciones',id);if(!S().canciones[id]&&assets&&!demo)Object.values(cur).forEach(a=>assets.delete(a.id).catch(()=>{}))});
+}
+
+/* ---------- Recordatorios ---------- */
+const REC_DEF={dias:2,encargado:'Hola {nombre}, te recordamos que eres encargado/a de "{evento}" el {fecha} a las {hora}{lugar}. ¡Gracias por tu servicio! CCP Jamundí',
+  participante:'Hola {nombre}, te recordamos que participas en "{evento}" el {fecha} a las {hora}{lugar}. ¡Te esperamos! CCP Jamundí'};
+const recCfg=()=>({...REC_DEF,...(S().recordatorios.ajustes||{})});
+const waPhone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10&&d[0]==='3')d='57'+d;return /^57\d{10}$/.test(d)||/^\d{11,15}$/.test(d)?d:''};
+const fill=(tpl,o)=>tpl.replace(/\{(\w+)\}/g,(_,k)=>o[k]??'');
+function recItems(){
+  const c=recCfg(),out=[],t0=new Date(),now=t0.getHours()*60+t0.getMinutes(),today_=iso(t0);
+  for(const [col,src] of [['eventos','usuarios'],['kids_eventos','kids_ninos']]){
+    for(const e of list(col)){
+      for(let n=0;n<=c.dias;n++){
+        const day=addD(t0,n);if(!occursOn(e,day))continue;
+        const d=iso(day);if(d===today_&&e.inicio&&mins(e.inicio)<now)continue;
+        const hora=e.todoDia||!e.inicio?'todo el día':h12(mins(e.inicio));
+        const base={evento:e.titulo,fecha:longDate(d).toLowerCase(),hora,lugar:e.lugar?' en '+e.lugar:''};
+        for(const [arr,rol] of [[e.encargados,'encargado'],[e.participantes,'participante']])for(const pid of arr||[]){
+          const u=S()[src][pid];if(!u)continue;
+          const ph=waPhone(u.telefono),msg=fill(c[rol],{...base,nombre:u.nombres||fullName(u)});
+          out.push({key:`${col==='eventos'?'e':'k'}-${e.id}-${d}-${pid}`,evento:e.titulo,d,inicio:e.inicio||'',rol,nombre:fullName(u),ph,msg,
+            url:ph?`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`:''});
+        }
+      }
+    }
+  }
+  return out.sort((a,b)=>a.d.localeCompare(b.d)||(a.inicio||'').localeCompare(b.inicio||'')||a.evento.localeCompare(b.evento,'es')||(a.rol===b.rol?a.nombre.localeCompare(b.nombre,'es'):a.rol==='encargado'?-1:1));
+}
+function vRecord(v){
+  v.innerHTML=`<div class="card mb16 recnote"><p class="m0"><b>Cómo funciona.</b> Esta lista se arma sola con los eventos próximos: los encargados y participantes reciben su aviso con el teléfono registrado en su ficha. WhatsApp no deja enviar mensajes desde una página web, así que cada aviso se envía con un toque en "Enviar por WhatsApp", que abre el chat con el mensaje listo.</p></div>
+  <div class="row mb14"><span id="rsum" class="grow"></span><button class="btn" id="rnext">Siguiente pendiente</button><button class="btn" id="rcfg">Mensajes y antelación</button></div><div id="rlist"></div>`;
+  $('#rcfg',v).onclick=recForm;
+  v.addEventListener('click',e=>{
+    const a=e.target.closest('[data-rsend]');if(a)return markSent(a.dataset.rsend);
+    const c=e.target.closest('[data-rcopy]');if(c){const it=recItems().find(x=>x.key===c.dataset.rcopy);if(it)copy(it.msg)}
+    const u=e.target.closest('[data-rundo]');if(u)return remove('recordatorios',u.dataset.rundo);
+  });
+  drawRec();
+}
+function markSent(key){
+  if(!can('recordatorios_enviar'))return;
+  const it=recItems().find(x=>x.key===key);
+  setTimeout(()=>save('recordatorios',key,{enviado:new Date().toISOString(),persona:it?it.nombre:'',evento:it?it.evento:'',fecha:it?it.d:''}),400);
+}
+function drawRec(){
+  const el=$('#rlist');if(!el)return;
+  const c=recCfg(),items=recItems(),done=k=>S().recordatorios[k]?.enviado;
+  const pend=items.filter(i=>i.ph&&!done(i.key)),nophone=items.filter(i=>!i.ph),sent=items.filter(i=>done(i.key));
+  $('#rsum').innerHTML=`<b>${pend.length}</b> pendientes · <b>${sent.length}</b> enviados${nophone.length?` · <b class="neg">${nophone.length}</b> sin teléfono válido`:''} <span class="mut">(próximos ${c.dias} ${c.dias===1?'día':'días'})</span>`;
+  const nx=$('#rnext');
+  if(nx){const a=document.createElement('a');a.id='rnext';a.className='btn pri';a.textContent=pend.length?`Siguiente pendiente (${pend.length})`:'Nada pendiente';
+    if(pend.length){a.href=pend[0].url;a.target='_blank';a.rel='noopener';a.dataset.rsend=pend[0].key}else a.setAttribute('aria-disabled','true');
+    nx.replaceWith(a)}
+  if(!items.length){el.innerHTML=`<div class="empty">No hay eventos con encargados o participantes en los próximos ${c.dias} ${c.dias===1?'día':'días'}.</div>`;return}
+  const groups=[];for(const i of items){const g=groups[groups.length-1];if(g&&g.evento===i.evento&&g.d===i.d)g.rows.push(i);else groups.push({evento:i.evento,d:i.d,inicio:i.inicio,rows:[i]})}
+  const can_=can('recordatorios_enviar');
+  el.innerHTML=groups.map(g=>`<section class="card rgrp mb14"><h2>${esc(g.evento)}</h2><p class="mut m0 mb10">${esc(longDate(g.d))}${g.inicio?' · '+esc(h12(mins(g.inicio))):''}</p>
+    ${g.rows.map(i=>{const s_=S().recordatorios[i.key];return `<div class="rrow"><div class="rwho"><b>${esc(i.nombre)}</b> <span class="tag">${i.rol==='encargado'?'Encargado/a':'Participante'}</span><span class="mut rph">${i.ph?'+'+esc(i.ph):'Sin teléfono válido'}</span></div>
+      <div class="ract">${s_?.enviado?`<span class="tag ok">Enviado ${esc(fmt(new Date(s_.enviado),{day:'numeric',month:'short'}))}, ${esc(h12(new Date(s_.enviado).getHours()*60+new Date(s_.enviado).getMinutes()))}</span><button class="btn sm" data-rundo="${esc(i.key)}">Deshacer</button>`:
+      i.ph?`<a class="btn sm pri" href="${i.url}" target="_blank" rel="noopener" data-rsend="${esc(i.key)}">Enviar por WhatsApp</a>`:'<span class="mut">Agrega su teléfono en Usuarios</span>'}<button class="btn sm" data-rcopy="${esc(i.key)}">Copiar mensaje</button></div></div>`}).join('')}</section>`).join('');
+}
+function recForm(){
+  if(!can('recordatorios_enviar'))return;
+  const c=recCfg();
+  const m=modal('Mensajes y antelación',`<form class="form" id="rf" novalidate>
+    <label class="full">Avisar con anticipación de (días)<select name="dias" id="r-d">${[0,1,2,3,5,7].map(n=>`<option value="${n}" ${c.dias===n?'selected':''}>${n===0?'Solo hoy':n===1?'Hoy y mañana':'Hoy y los próximos '+n+' días'}</option>`).join('')}</select></label>
+    <label class="full">Mensaje para encargados<textarea name="encargado" id="r-e" rows="4">${esc(c.encargado)}</textarea></label>
+    <label class="full">Mensaje para participantes<textarea name="participante" id="r-p" rows="4">${esc(c.participante)}</textarea></label>
+    <p class="mut full m0">Se rellenan solos: {nombre} {evento} {fecha} {hora} {lugar}</p><p class="err full m0" id="rerr" role="alert"></p></form>`,
+    '<button class="btn push" id="rdef">Restablecer</button><button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">Guardar</button>');
+  $('#rdef',m).onclick=()=>{$('#r-d',m).value=REC_DEF.dias;$('#r-e',m).value=REC_DEF.encargado;$('#r-p',m).value=REC_DEF.participante};
+  $('#ok',m).onclick=async()=>{
+    const o={dias:+$('#r-d',m).value,encargado:$('#r-e',m).value.trim(),participante:$('#r-p',m).value.trim()};
+    if(!o.encargado||!o.participante)return $('#rerr',m).textContent='Los dos mensajes necesitan texto.';
+    $('#ok',m).disabled=true;
+    if(await save('recordatorios','ajustes',o)){closeModal();toast('Ajustes guardados')}else $('#ok',m).disabled=false;
+  };
 }
 
 /* ---------- Inicio ---------- */
