@@ -296,3 +296,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 a.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
 .tag.ok{background:var(--acc-soft);color:var(--ok);font-weight:600}
+
+/* Parqueadero */
+.pqgrid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}
+@media (max-width:860px){.pqgrid{grid-template-columns:minmax(0,1fr)}}
+.form1{display:flex;flex-direction:column;gap:12px}
+.form1 label,.form1 fieldset{display:flex;flex-direction:column;gap:4px;font-weight:500}
+.form1 fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0;flex-direction:row;flex-wrap:wrap;gap:8px 20px}
+.form1 legend{font-size:13px;padding:0 4px}
+.form1 label.opt{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.upper{text-transform:uppercase}
+.tkwrap{overflow:auto;border-radius:8px}.tkc{display:block;width:100%;max-width:900px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tag.pend{background:var(--warn-bg);color:var(--warn-fg)}
+.pqd{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}.pqd dt{color:var(--mut)}.pqd dd{margin:0}
+td.acts{white-space:nowrap}
+
