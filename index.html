@@ -15,12 +15,16 @@
     <div class="top">
       <button class="btn burger" data-act="menu" aria-label="Abrir menú">☰</button>
       <h1 id="title">Inicio</h1>
-      <span class="state" id="state">Conectando…</span>
-      <select id="who" aria-label="Probar la plataforma como"></select>
-      <button class="btn sm" data-act="demo" id="demoBtn">Ver con datos de ejemplo</button>
+      <button class="btn tools" data-act="tools" aria-label="Más opciones" aria-expanded="false">⋯</button>
+      <div class="toolbox">
+        <span class="state" id="state">Conectando…</span>
+        <select id="who" aria-label="Probar la plataforma como"></select>
+        <button class="btn sm" data-act="demo" id="demoBtn">Ver con datos de ejemplo</button>
+      </div>
     </div>
     <div class="banner" id="banner" hidden></div>
     <div class="view" id="view"></div>
+    <nav class="bnav" id="bnav" aria-label="Accesos rápidos"></nav>
   </main>
 </div>
 <div id="layer"></div>
@@ -30,6 +34,8 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+{const t=ls.get('ccp.theme',null);if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -186,6 +192,7 @@ let route='inicio', openMods={}, fresh='';
 const modOf=r=>MODS.find(m=>m.id===r.split('-')[0])||MODS[0];
 function drawNav(){
   const cur=modOf(route).id;
+  $('#bnav').innerHTML=['inicio','calendario','ministerios','usuarios'].filter(allowed).slice(0,3).map(id=>{const m=MODS.find(x=>x.id===id);return `<button data-go="${id}" class="${cur===id?'on':''}" aria-label="${m.t}" ${cur===id?'aria-current="page"':''}>${icon(m.i)}<span>${m.t}</span></button>`}).join('')+'<button data-act="menu" aria-label="Abrir menú"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menú</span></button>';
   $('#nav').innerHTML=MODS.filter(m=>allowed(m.id)).map(m=>`<button class="nitem ${cur===m.id?'on':''}" data-mod="${m.id}" title="${m.t}" ${m.sub?`aria-expanded="${!!openMods[m.id]}"`:''}>${icon(m.i)}<span class="lbl">${m.t}</span>${m.sub?`<span class="plus">${openMods[m.id]?'−':'+'}</span>`:''}</button>`+
     (m.sub&&openMods[m.id]?`<div class="sub ${fresh===m.id?'anim':''}">${m.sub.filter(s=>allowed(s[0])).map(s=>`<button data-go="${s[0]}" class="${route===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`:'')).join('');
 }
@@ -835,7 +842,7 @@ function mamEditor(id,day,col='eventos'){
   let items=(e0.mam?.items||[]).map(x=>({item:x.item||'',min:+x.min||0,obs:x.obs||'',host:x.host||''}));
   const m=modal('Minuto a minuto · '+e0.titulo,`<p class="mut m0">${esc(longDate(day))} · inicia a las ${h12(mamStart(e0))}${e0.repetir&&e0.repetir!=='no'?' · el mismo formato sirve para todas las repeticiones; la fecha cambia sola':''}</p>
     ${edit?`<div class="row mt8"><select id="mt" class="grow" aria-label="Plantilla">${tplOptions()}</select><button class="btn" id="mtapply">Usar plantilla</button><button class="btn dan" id="mtdel" hidden>Eliminar plantilla</button></div>`:''}
-    <div class="tbl mt8"><table class="mam"><thead><tr><th>Hora</th><th>Min</th><th>Ítem</th><th>Observaciones</th><th>Anfitrión</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <div class="tbl mt8"><table class="mam stack"><thead><tr><th>Hora</th><th>Min</th><th>Ítem</th><th>Observaciones</th><th>Anfitrión</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
     <p class="mut" id="mend"></p>
     ${edit?`<div class="row"><button class="btn" id="madd">Agregar fila</button></div><div class="row mt8" id="mtbox" hidden><input type="text" id="mtn" class="grow" placeholder="Nombre de la plantilla"><button class="btn pri" id="mtok">Guardar plantilla</button></div>`:''}
     <p class="err m0" id="merr" role="alert"></p>`,
@@ -849,11 +856,11 @@ function mamEditor(id,day,col='eventos'){
   };
   const draw=focus=>{
     const dis=edit?'':'disabled';
-    $('#mrows',m).innerHTML=items.length?mamRows(e0,items).map((x,i)=>`<tr><td class="mh" data-t="${i}">${h12(x.t)}</td>
-      <td><input type="number" class="mn" id="m-${i}-min" data-i="${i}" data-f="min" min="0" max="600" value="${x.min}" ${dis} aria-label="Minutos"></td>
-      <td><input type="text" id="m-${i}-item" data-i="${i}" data-f="item" value="${esc(x.item)}" ${dis} aria-label="Ítem"></td>
-      <td><textarea id="m-${i}-obs" rows="2" data-i="${i}" data-f="obs" ${dis} aria-label="Observaciones">${esc(x.obs)}</textarea></td>
-      <td><input type="text" id="m-${i}-host" data-i="${i}" data-f="host" value="${esc(x.host)}" ${dis} aria-label="Anfitrión"></td>
+    $('#mrows',m).innerHTML=items.length?mamRows(e0,items).map((x,i)=>`<tr><td class="mh" data-t="${i}" data-label="Hora">${h12(x.t)}</td>
+      <td data-label="Minutos"><input type="number" class="mn" id="m-${i}-min" data-i="${i}" data-f="min" min="0" max="600" value="${x.min}" ${dis} aria-label="Minutos"></td>
+      <td data-label="Ítem"><input type="text" id="m-${i}-item" data-i="${i}" data-f="item" value="${esc(x.item)}" ${dis} aria-label="Ítem"></td>
+      <td data-label="Observaciones"><textarea id="m-${i}-obs" rows="2" data-i="${i}" data-f="obs" ${dis} aria-label="Observaciones">${esc(x.obs)}</textarea></td>
+      <td data-label="Anfitrión"><input type="text" id="m-${i}-host" data-i="${i}" data-f="host" value="${esc(x.host)}" ${dis} aria-label="Anfitrión"></td>
       <td class="mact">${edit?`<button class="btn sm" data-mv="${i}:-1" aria-label="Subir">↑</button><button class="btn sm" data-mv="${i}:1" aria-label="Bajar">↓</button><button class="btn sm dan" data-rm="${i}" aria-label="Quitar fila">✕</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6"><div class="empty">${edit?'Este evento todavía no tiene minuto a minuto. Elige una plantilla o agrega filas.':'Este evento todavía no tiene minuto a minuto.'}</div></td></tr>`;
     paint();if(focus!=null)document.getElementById('m-'+focus+'-item')?.focus();
   };
@@ -1864,7 +1871,7 @@ const cfInt=x=>/^\d+$/.test(String(x).trim())?+x:NaN;
 const cfClis=()=>list('caf_clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 function vCaf(v){
   if(route==='cafeteria-ventas'){
-    v.innerHTML=`<div id="cfroot"><div class="stats" id="cfst"></div><div class="grid cfpos"><section class="card"><h2>Productos</h2><input type="search" id="cfq" class="mb14" placeholder="Buscar producto" value="${esc(cfBusq)}"><div id="cfprods" class="cfprods"></div></section><section class="card"><h2>Venta actual</h2><div id="cfcart"></div></section></div><section class="card mt16"><h2>Ventas de hoy</h2><div id="cfhist"></div></section></div>`;
+    v.innerHTML=`<div id="cfroot"><div class="stats" id="cfst"></div><div class="grid cfpos"><section class="card"><h2>Productos</h2><input type="search" id="cfq" class="mb14" placeholder="Buscar producto" value="${esc(cfBusq)}"><div id="cfprods" class="cfprods"></div></section><section class="card"><h2>Venta actual</h2><div id="cfcart"></div></section></div><section class="card mt16"><h2>Ventas de hoy</h2><div id="cfhist"></div></section><div class="cfbar" id="cfbar" hidden></div></div>`;
     $('#cfq',v).addEventListener('input',e=>{cfBusq=e.target.value;drawCaf()});
     $('#cfroot',v).addEventListener('click',e=>{
       const a=e.target.closest('[data-add]');if(a)return cfAdd(a.dataset.add,1);
@@ -1872,6 +1879,7 @@ function vCaf(v){
       const d=e.target.closest('[data-dec]');if(d)return cfAdd(d.dataset.dec,-1);
       const r=e.target.closest('[data-rm]');if(r){delete cfCart[r.dataset.rm];return drawCaf()}
       if(e.target.closest('#cfnc'))return cfCliForm('',id=>{cfCli=id;drawCaf()});
+      if(e.target.closest('#cfgo')){$('#cfcart').scrollIntoView({behavior:'smooth',block:'start'});return}
       if(e.target.closest('#cfok'))return cfSell();
       if(e.target.closest('#cfclr')){cfCart={};return drawCaf()}
       const n=e.target.closest('[data-anular]');if(n)cfAnular(n.dataset.anular);
@@ -1909,6 +1917,7 @@ function drawCaf(){
     $('#cfprods').innerHTML=!cfProds().length?`<div class="empty">Aún no hay productos.${can('cafeteria_inventario')?' Créalos en <button class="btn sm" data-go="cafeteria-inventario">Inventario</button>.':' Pide que los registren en Inventario.'}</div>`:!ps.length?'<div class="empty">No hay productos con esa búsqueda.</div>':
       ps.map(p=>{const left=p.control===false?Infinity:(st[p.id]||0)-(cfCart[p.id]||0);return `<button class="cfp" data-add="${p.id}" ${left<=0?'disabled':''}><b>${esc(p.nombre)}</b><span>${money(p.precio)}</span><span class="mut">${p.control===false?'Sin control de stock':left<=0?'Agotado':'Quedan '+left}</span></button>`}).join('');
     const lines=Object.entries(cfCart).map(([pid,c])=>[S().caf_productos[pid],pid,c]).filter(([p])=>p),total=lines.reduce((n,[p,,c])=>n+p.precio*c,0);
+    const cb=$('#cfbar');cb.hidden=!lines.length;cb.innerHTML=lines.length?`<span>${lines.reduce((n,[,,c])=>n+c,0)} en la venta</span><b>${money(total)}</b><button class="btn pri" id="cfgo">Ver venta</button>`:'';
     const clis=cfClis(),sc=cfCli&&sal[cfCli]>0?sal[cfCli]:0;
     $('#cfcart').innerHTML=!lines.length?'<p class="mut m0">Toca un producto para agregarlo.</p>':
       lines.map(([p,pid,c])=>`<div class="cfline"><span class="grow">${esc(p.nombre)}<br><span class="mut">${money(p.precio)} × ${c}</span></span><span class="row nowrap"><button class="btn sm" data-dec="${pid}" aria-label="Quitar uno de ${esc(p.nombre)}">−</button><b>${c}</b><button class="btn sm" data-inc="${pid}" aria-label="Agregar uno de ${esc(p.nombre)}">+</button><button class="btn sm" data-rm="${pid}" aria-label="Quitar ${esc(p.nombre)}">✕</button></span></div>`).join('')+
@@ -2094,7 +2103,7 @@ function cfCliDetail(id){
 }
 
 /* ---------- Ministerios ---------- */
-const MINS=[['proyeccion','Proyección'],['sonido','Sonido'],['sos','SOS'],['seguridad','Seguridad'],['parqueadero','Parqueadero'],['kids','Kids'],['free','Free People'],['piso','Piso'],['conexion','Conexión'],['logistica','Logística'],['camerino','Camerino'],['cafeteria','Cafetería'],['protocolo','Protocolo'],['staff','STAFF']];
+const MINS=[['proyeccion','Proyección'],['sonido','Sonido'],['sos','SOS'],['seguridad','Seguridad'],['parqueadero','Parqueadero'],['kids','Kids'],['free','Free People'],['piso','Piso'],['conexion','Conexión'],['logistica','Logística'],['camerino','Camerino'],['cafeteria','Cafetería'],['protocolo','Protocolo'],['staff','STAFF'],['familias','Familias']];
 const minName=id=>MINS.find(m=>m[0]===id)?.[1]||id;
 function minDias(mes){const [y,m]=mes.split('-').map(Number),n=new Date(y,m,0).getDate(),o=[];for(let d=1;d<=n;d++){const dt=new Date(y,m-1,d);if(dt.getDay()===4||dt.getDay()===0)o.push(iso(dt))}return o}
 const MIN_DEF={jueves:{llegada:'17:30',reunion:'19:30'},domingo:[{llegada:'06:30',reunion:'08:00'},{llegada:'09:30',reunion:'10:00'}],porTurno:2};
@@ -2252,7 +2261,7 @@ function minProgEditor(min,mes){
     return `<details class="pick"><summary id="pks-${i}">${esc(pickTxt(r))}</summary><div class="pkl">${ids.length?ids.map(id=>{const o=r.fecha?otros(id,r.fecha):[];return `<label class="opt"><input type="checkbox" data-pk="${i}" value="${id}" ${r.personas.includes(id)?'checked':''}> ${esc(uName(id))}${mem.find(x=>x.id===id)?.rol==='Líder'?' <span class="mut">· líder</span>':''}${o.length?` <span class="tag pend">También en ${esc(o.join(', '))}</span>`:''}</label>`}).join(''):'<p class="mut m0">Este ministerio no tiene personas.</p>'}</div></details>`};
   const drawDom=()=>{$('#pe-dom',m).innerHTML=st.domingo.map((s,i)=>`<div class="row mt8"><b class="pehd">Domingo ${i+1}</b><label class="row nowrap">Llegada <input type="time" data-di="${i}" data-df="llegada" value="${s.llegada}"></label><label class="row nowrap">Reunión <input type="time" data-di="${i}" data-df="reunion" value="${s.reunion}"></label>${st.domingo.length>1?`<button class="btn sm dan" data-dd="${i}" aria-label="Quitar horario">✕</button>`:''}</div>`).join('')};
   const draw=()=>{
-    $('#pe-tbl',m).innerHTML=`<table class="mam prog2"><thead><tr><th>Fecha</th><th>Día</th><th>Llegada</th><th>Reunión</th><th>Servidores</th>${st.formacion?'<th>Formación</th>':''}<th></th></tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr><td><input type="date" data-i="${i}" data-f="fecha" value="${esc(r.fecha)}" min="${mes}-01" max="${mes}-${pad(last)}" aria-label="Fecha"></td><td class="mh" id="pe-d-${i}">${r.fecha?esc(progDia(r.fecha)):''}</td><td><input type="time" data-i="${i}" data-f="llegada" value="${esc(r.llegada)}" aria-label="Hora de llegada"></td><td><input type="time" data-i="${i}" data-f="reunion" value="${esc(r.reunion)}" aria-label="Hora de reunión"></td><td>${pick(r,i)}</td>${st.formacion?`<td><select data-i="${i}" data-f="formacion" aria-label="Formación"><option value="">—</option>${act.map(u=>`<option value="${u.id}" ${u.id===r.formacion?'selected':''}>${esc(fullName(u))}</option>`).join('')}</select></td>`:''}<td class="mact"><button class="btn sm" data-dup="${i}" aria-label="Duplicar fila" title="Otro servicio el mismo día">＋</button><button class="btn sm dan" data-rm="${i}" aria-label="Quitar fila">✕</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">Sin filas. Toca "Generar jueves y domingos del mes" o "Agregar fila".</div></td></tr>`}</tbody></table>`;
+    $('#pe-tbl',m).innerHTML=`<table class="mam prog2 stack"><thead><tr><th>Fecha</th><th>Día</th><th>Llegada</th><th>Reunión</th><th>Servidores</th>${st.formacion?'<th>Formación</th>':''}<th></th></tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr><td data-label="Fecha"><input type="date" data-i="${i}" data-f="fecha" value="${esc(r.fecha)}" min="${mes}-01" max="${mes}-${pad(last)}" aria-label="Fecha"></td><td class="mh" id="pe-d-${i}" data-label="Día">${r.fecha?esc(progDia(r.fecha)):''}</td><td data-label="Llegada"><input type="time" data-i="${i}" data-f="llegada" value="${esc(r.llegada)}" aria-label="Hora de llegada"></td><td data-label="Reunión"><input type="time" data-i="${i}" data-f="reunion" value="${esc(r.reunion)}" aria-label="Hora de reunión"></td><td data-label="Servidores">${pick(r,i)}</td>${st.formacion?`<td data-label="Formación"><select data-i="${i}" data-f="formacion" aria-label="Formación"><option value="">—</option>${act.map(u=>`<option value="${u.id}" ${u.id===r.formacion?'selected':''}>${esc(fullName(u))}</option>`).join('')}</select></td>`:''}<td class="mact"><button class="btn sm" data-dup="${i}" aria-label="Duplicar fila" title="Otro servicio el mismo día">＋</button><button class="btn sm dan" data-rm="${i}" aria-label="Quitar fila">✕</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">Sin filas. Toca "Generar jueves y domingos del mes" o "Agregar fila".</div></td></tr>`}</tbody></table>`;
   };
   drawDom();draw();
   const twice=(b,txt,fn)=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.t0;return fn()}b.dataset.t0=b.textContent;b.dataset.arm='1';b.textContent=txt;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.t0}},4000)};
@@ -2318,7 +2327,7 @@ function vInicio(v){
   const up=[];for(let i=0;i<14&&up.length<5;i++){const d=addD(now,i);list('eventos').filter(e=>occursOn(e,d)).sort((a,b)=>mins(a.inicio)-mins(b.inicio)).forEach(e=>{if(up.length<5)up.push([d,e])})}
   const mm=iso(now).slice(5,7);
   const bdays=list('usuarios').filter(u=>u.estado!=='Inactivo'&&u.nacimiento?.slice(5,7)===mm).sort((a,b)=>a.nacimiento.slice(8).localeCompare(b.nacimiento.slice(8)));
-  v.innerHTML=`<header class="hero"><img class="hero-logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"><div><p class="hello">${h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}</p><p class="mut m0">${cap(fmt(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div></header>
+  v.innerHTML=`<header class="hero"><img class="hero-logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"><div class="grow"><p class="hello">${h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}</p><p class="mut m0">${cap(fmt(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div><button class="themesw" id="themesw" role="switch" aria-checked="${isDark()}" aria-label="Modo oscuro" title="Cambiar entre modo claro y oscuro"><span class="knob"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.600"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 14.800A8.500 8.500 0 0 1 9.200 3.500a8.500 8.500 0 1 0 11.300 11.300z"/></svg></span></button></header>
   <div class="row mb16">${[['calendario-nuevo','Agendar evento'],['usuarios-nuevo','Registrar usuario'],['ofrendas-nueva','Registrar movimiento'],['biblia','Abrir la Biblia']].filter(a=>allowed(a[0])).map((a,i)=>`<button class="btn ${i?'':'pri'}" data-go="${a[0]}">${a[1]}</button>`).join('')}</div>
   <div class="grid">
    ${can('biblia_ver')?'<section class="card"><h2>Versículo del día</h2><div id="votd" class="mut">Cargando…</div></section>':''}
@@ -2341,6 +2350,8 @@ document.addEventListener('click',e=>{
     if(app.classList.contains('mini')&&innerWidth>760)return go(m.id);
     openMods[m.id]=!openMods[m.id];fresh=m.id;drawNav();fresh='';return;
   }
+  const sw=e.target.closest('#themesw');
+  if(sw){const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';ls.set('ccp.theme',d?'dark':'light');sw.setAttribute('aria-checked',d);return}
   const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);
   const a=e.target.closest('[data-act]')?.dataset.act;
   if(a==='collapse'){
@@ -2348,9 +2359,13 @@ document.addEventListener('click',e=>{
     ls.set('ccp.mini',$('#app').classList.toggle('mini'));
   }
   if(a==='menu')$('#app').classList.toggle('open');
+  if(a==='tools'){const o=$('.top').classList.toggle('tools-open');e.target.closest('[data-act]').setAttribute('aria-expanded',o)}
   if(a==='demo'){demo=demo?null:demoData();who='';person='';closeModal();setState();drawWho();drawNav();render()}
   if(a==='retry')render();
 });
+{let tx=null;const sd=$('.side');
+  sd.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  sd.addEventListener('touchend',e=>{if(tx!=null&&e.changedTouches[0].clientX-tx<-60)$('#app').classList.remove('open');tx=null},{passive:true})}
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeModal();$('#app').classList.remove('open')}
   if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('v')){e.preventDefault();e.target.click()}
