@@ -371,3 +371,62 @@ details.pick{min-width:210px}details.pick summary{cursor:pointer;padding:6px 8px
 .prog2 .mh{padding-top:18px;font-weight:600}
 .pehd{min-width:84px}
 
+/* ===== celulares ===== */
+.toolbox{display:contents}.btn.tools,.bnav,.cfbar{display:none}
+@supports (height:100dvh){html,body,.app{height:100dvh}}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px;min-height:52px}
+  .top h1{font-size:17px}
+  .btn.burger{display:none}
+  .btn.tools{display:inline-flex;justify-content:center;min-width:44px;font-size:20px;line-height:1}
+  .toolbox{display:none;flex-basis:100%;flex-wrap:wrap;gap:8px;align-items:center}
+  .top.tools-open .toolbox{display:flex}
+  .toolbox #who{flex:1 1 160px}
+  .banner{padding:6px 12px;font-size:12px}
+  .view{padding-block:14px 24px}
+  input,select,textarea{font-size:16px}
+  .row>input[type=search],.row>input[type=text]:not(.mn){flex:1 1 150px}
+  .bnav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:8px 2px;font-size:11px;color:var(--mut);min-width:0}
+  .bnav button.on{color:var(--fg);font-weight:600}
+  .bnav svg.i{width:22px;height:22px}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .back{padding:0;align-items:end;justify-items:stretch}
+  .modal,.modal.wide{width:100%;max-height:94dvh;border-radius:16px 16px 0 0}
+  .modal .body{padding:14px}
+  .modal footer{position:sticky;bottom:0;background:var(--card);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .modal footer .btn{flex:1 1 auto;justify-content:center}
+  .sub button{padding-block:12px}
+  .nitem{padding-block:14px}
+  table.stack,table.stack thead,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%;min-width:0!important}
+  table.stack thead{display:none}
+  table.stack tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:var(--card)}
+  table.stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center}
+  table.stack td::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--mut)}
+  table.stack td.mact{display:flex;justify-content:flex-end;gap:8px}table.stack td.mact::before{content:none}
+  table.stack td[colspan]{display:block}table.stack td[colspan]::before{content:none}
+  table.stack td.mh{padding-top:4px}
+  .tbl:has(table.stack){border:0;background:none;overflow:visible}
+  .mam input[type=text],.mam textarea{min-width:0}
+  details.pick{min-width:0}
+  table.prog{min-width:520px;font-size:12px}table.prog th,table.prog td{padding:8px 6px}
+  .cfbar:not([hidden]){display:flex;gap:10px;align-items:center;position:sticky;bottom:0;margin-top:12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:5}
+  .cfbar b{margin-left:auto}
+}
+@media (pointer:coarse){
+  .btn{min-height:40px}.btn.sm{min-height:36px;padding-inline:12px}
+  input[type=text],input[type=search],input[type=date],input[type=time],input[type=email],input[type=tel],input[type=number],select{min-height:42px}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px}
+  .seg button,.ktabs button{min-height:40px}
+}
+@media (max-width:760px){.gstep{min-width:0;overflow:hidden}.gbody{padding-left:6px;min-width:0}.gbody p{overflow-wrap:anywhere}}
+
+/* interruptor de tema */
+.themesw{position:relative;flex:none;width:64px;height:32px;padding:0;border:2px solid var(--fg);border-radius:99px;background:var(--card);cursor:pointer;transition:background .2s}
+.themesw .knob{position:absolute;top:2px;left:3px;width:24px;height:24px;display:grid;place-items:center;transition:transform .25s var(--ease)}
+.themesw svg{grid-area:1/1;width:24px;height:24px;fill:var(--fg);stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;transition:opacity .2s}
+.themesw .sun circle{stroke:none}.themesw .moon{stroke:none;opacity:0}
+.themesw[aria-checked="true"] .knob{transform:translateX(32px)}
+.themesw[aria-checked="true"] .sun{opacity:0}.themesw[aria-checked="true"] .moon{opacity:1}
+@media (pointer:coarse){.themesw{min-height:32px}}
+@media (prefers-reduced-motion:reduce){.themesw .knob,.themesw svg{transition:none}}
