@@ -311,3 +311,63 @@ a.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
 .pqd{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}.pqd dt{color:var(--mut)}.pqd dd{margin:0}
 td.acts{white-space:nowrap}
 
+/* seguridad */
+.camgrid{display:grid;gap:12px;grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+@media (max-width:760px){.camgrid{grid-template-columns:minmax(0,1fr)}}
+.camtile{display:flex;flex-direction:column;gap:6px;padding:10px}
+.camtile .scr{aspect-ratio:16/9;max-width:100%;background:#0c0c0d;color:#a1a1a6;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;text-align:center;padding:8px}
+.camtile .scr .i{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6}
+.camtile .scr.live{color:#e8e8ea}
+tr.clk{cursor:pointer}
+.gstep{margin-bottom:10px;padding:10px 14px}
+.gh{background:none;border:0;text-align:left;font:inherit;font-weight:600;display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer;color:inherit}
+.gn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-fg);font-size:12px;flex:none}
+.gbody{padding:4px 0 8px 34px}.gbody p{margin:0 0 8px}.gbody pre{overflow-x:auto;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+.gbar{height:8px;border-radius:99px;background:var(--acc-soft);overflow:hidden;margin-bottom:6px}.gbar i{display:block;height:100%;background:var(--ok)}
+#slay{flex:none}#slay button{white-space:nowrap}
+.gbody pre.chart{height:auto;min-height:0;max-height:none}
+
+/* cafetería */
+.cfpos{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media (max-width:860px){.cfpos{grid-template-columns:minmax(0,1fr)}}
+.cfprods{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.cfp{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.cfp:hover:not(:disabled){border-color:var(--acc)}.cfp:disabled{opacity:.5;cursor:not-allowed}
+.cfp span{font-size:12px}
+.cfline{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cftot{display:flex;justify-content:space-between;font-size:18px;margin:12px 0}
+tr.void td{text-decoration:line-through;color:var(--mut)}tr.void .tag{text-decoration:none}
+
+/* resumen cafetería */
+.dbars{display:flex;gap:3px;align-items:stretch;height:190px}
+.dcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dtrack{flex:1;display:flex;align-items:flex-end;background:var(--acc-soft);border-radius:3px 3px 0 0;overflow:hidden}
+.dtrack i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0}
+.dcol small{height:14px;font-size:10px;text-align:center;color:var(--mut);white-space:nowrap;overflow:visible}
+.drow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.dtrack.h{flex:none;width:70px;height:8px;align-items:stretch;border-radius:99px}.dtrack.h i{height:100%;width:0;border-radius:99px}
+.dpct{width:36px;text-align:right}.dh{display:block;font-size:12px;margin-top:2px}
+#cdper button,#cdmet button{white-space:nowrap}
+
+/* ministerios */
+.mingrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mincard{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.mincard b{font-size:16px}
+tr.past td{opacity:.55}
+.minmes{min-width:130px;text-align:center}
+.nowrap{white-space:nowrap}
+
+/* programación de ministerios */
+table.prog{min-width:640px}
+table.prog th{background:#4a86c9;color:#fff;text-align:center;font-weight:700}
+table.prog th.ph{background:#2b5797}
+table.prog td{text-align:center}
+table.prog tbody tr:nth-child(even) td{background:rgba(74,134,201,.12)}
+.progbox{overflow:hidden}
+details.pick{min-width:210px}details.pick summary{cursor:pointer;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.pkl{display:flex;flex-direction:column;gap:6px;padding:8px 2px}
+.pkl .opt{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.prog2{min-width:860px}.prog2 td{vertical-align:top}.prog2 input[type=date],.prog2 input[type=time],.prog2 select{min-width:0;width:100%}
+.prog2 .mh{padding-top:18px;font-weight:600}
+.pehd{min-width:84px}
+
