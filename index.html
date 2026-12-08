@@ -265,6 +265,10 @@ const VERS=[
  {id:'vbl',ab:'VBL',n:'Versión Biblia Libre',l:'es',lic:'CC BY-SA 4.0 · © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila'},
  {id:'bes',ab:'BES',n:'La Biblia en Español Sencillo',l:'es',lic:'CC BY 4.0 · © 2018 AudioBiblia.org / Irma Flores'},
  {id:'pddpt',ab:'PDPT',n:'Palabra de Dios para ti',l:'es',lic:'CC BY-SA 4.0 · © 2017-2022 Asociación Bíblica Latinoamericana'},
+ {id:'tla',ab:'TLA',n:'Traducción en Lenguaje Actual',l:'es',lic:'© Sociedades Bíblicas Unidas, 2002, 2004'},
+ {id:'pdt',ab:'PDT',n:'Palabra de Dios para Todos',l:'es',lic:'© Bible League International'},
+ {id:'rvc',ab:'RVC',n:'Reina Valera Contemporánea',l:'es',lic:'© Sociedades Bíblicas Unidas, 2009, 2010'},
+ {id:'ntv',ab:'NTV',n:'Nueva Traducción Viviente',l:'es',lic:'© Tyndale House Foundation, 2010'},
  {id:'kjv',ab:'KJV',n:'King James Version',l:'en',lic:'Dominio público fuera del Reino Unido'},
  {id:'web',ab:'WEB',n:'World English Bible',l:'en',lic:'Dominio público'},
  {id:'arc',ab:'ARC1911',n:'Almeida Revista e Corrigida (1911)',l:'pt',lic:'Dominio público'}
@@ -282,7 +286,7 @@ function load(id){
   if(!cache[id])cache[id]=fetch('biblia/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[id];throw e});
   return cache[id];
 }
-let B={v:'rv1909',b:'JHN',c:3,cmp:'',size:19,...ls.get('ccp.biblia',{})};
+let B={v:'rv1909',b:'JHN',c:3,cmp:'',size:19,vp:'narrador',vn:'',vr:null,vpitch:null,...ls.get('ccp.biblia',{})};
 let sel=new Set(), flash=0;
 let marks=ls.get('ccp.marcas',{});
 const saveB=()=>ls.set('ccp.biblia',B);
@@ -304,7 +308,7 @@ function vBiblia(v){
       <button class="btn" data-b="cmp">${B.cmp?'Quitar comparación':'Comparar'}</button>
       <button class="btn" data-b="minus" aria-label="Letra más pequeña">A−</button>
       <button class="btn" data-b="plus" aria-label="Letra más grande">A+</button>
-      ${'speechSynthesis' in window?'<button class="btn" data-b="play" id="play">Escuchar</button>':''}
+      ${'speechSynthesis' in window?`<button class="btn" data-b="play" id="play">Escuchar</button><button class="btn" data-b="voice" id="vbtn" title="Configurar voz y estilo de lectura">Voz: ${esc(vPreset().n)}</button>`:''}
     </div>
     <div class="cols" id="cols"><div class="empty">Cargando…</div></div>
     <div id="vbar"></div>
@@ -322,7 +326,7 @@ async function drawChapter(){
     const vs=data[n][B.b]?.[B.c-1]||[];
     return `<article class="chap" style="font-size:${B.size}px" lang="${ver(id).l}"><div class="ttl"><b>${esc(bname(B.b,id))}</b><i>${B.c}</i><small>${esc(ver(id).n)}</small></div><p>${vs.map((t,i)=>{
       if(!t)return'';const k=B.b+'.'+B.c+'.'+(i+1),m=marks[k]||{};
-      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut lic">${esc(ver(id).lic)}. Texto de la colección Open Bibles, convertido de formato; se omiten notas y títulos.</p></article>`}).join('');
+      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut lic">${esc(ver(id).lic)}. Se omiten notas y títulos.</p></article>`}).join('');
   if(flash){const el=$(`.v[data-n="${flash}"]`,c);if(el){sel.add(el.dataset.k);paintSel();el.scrollIntoView({block:'center'})}flash=0}
 }
 function paintSel(){
@@ -351,6 +355,7 @@ async function readerClick(e){
   if(a==='cmp'){if(B.cmp){B.cmp='';saveB();return vBiblia($('#view'))}return pickVersion(id=>{B.cmp=id;saveB();vBiblia($('#view'))},B.v,B.v)}
   if(a==='plus'||a==='minus'){B.size=Math.min(30,Math.max(14,B.size+(a==='plus'?2:-2)));saveB();$$('.chap').forEach(c=>c.style.fontSize=B.size+'px');return}
   if(a==='play')return speak();
+  if(a==='voice')return voiceModal();
   if(a==='clear'){sel.clear();return paintSel()}
   if(a==='unhl'||a==='save'){
     sel.forEach(k=>{const m={...marks[k],t:Date.now()};if(a==='unhl')delete m.c;else if(m.s)delete m.s;else m.s=1;if(!m.c&&!m.s)delete marks[k];else marks[k]=m});
@@ -383,19 +388,122 @@ async function pickBook(){
   });
 }
 function pickVersion(fn,current,exclude){
-  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 class="mut sec">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">RVR1960, NVI, NTV, LBLA y otras versiones tienen derechos de autor y requieren licencia antes de poder incluirlas.</p>');
+  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 class="mut sec">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">Algunas versiones como RVR1960, NVI y LBLA tienen derechos de autor independientes y requieren licencia.</p>');
   m.addEventListener('click',e=>{const id=e.target.closest('[data-v]')?.dataset.v;if(id){closeModal();fn(id)}});
 }
-let speaking=false;
-function stopSpeech(){if(speaking){speaking=false;try{speechSynthesis.cancel()}catch(e){}const p=$('#play');if(p)p.textContent='Escuchar'}}
+const VPRESETS=[
+  {id:'narrador',n:'Narrador',d:'Lectura serena y pausada tipo audiolibro',g:'m',rate:.91,pitch:.92,vol:.96,pause:360},
+  {id:'suave',n:'Voz suave',d:'Tono cálido, calmado y relajante',g:'',rate:.86,pitch:.96,vol:.86,pause:420},
+  {id:'masculina',n:'Masculina profunda',d:'Voz grave, firme y agradable',g:'m',rate:.92,pitch:.83,vol:.96,pause:340},
+  {id:'femenina',n:'Femenina cálida',d:'Voz clara, amable y armoniosa',g:'f',rate:.92,pitch:.98,vol:.92,pause:320},
+  {id:'clara',n:'Lectura clara',d:'Ritmo equilibrado a velocidad natural',g:'',rate:.98,pitch:1.0,vol:1.0,pause:240}
+];
+const vPreset=()=>VPRESETS.find(p=>p.id===B.vp)||VPRESETS[0];
+const vRate=()=>typeof B.vr==='number'?B.vr:vPreset().rate;
+const vPitch=()=>typeof B.vpitch==='number'?B.vpitch:vPreset().pitch;
+const VMALE=/\b(male|hombre|masculin|alvaro|álvaro|jorge|gonzalo|tomas|tomás|rodrigo|alonso|emilio|sebastian|sebastián|pablo|raul|raúl|juan|diego|carlos|manuel|andres|andrés|mateo|enrique|antonio|miguel|lucas|gabriel|david|daniel|mark|guy|christopher|eric|andrew|brian|steffan|ryan|liam|thomas|george|arthur|eddy|reed|rocko|grandpa|duarte|tiago|nicolau|valerio|fabian|fabián)\b/i;
+const VFEM=/\b(female|mujer|femenin|salome|salomé|dalia|elena|paloma|elvira|camila|catalina|sofia|sofía|valentina|ximena|paola|monica|mónica|paulina|helena|sabina|laura|lucia|lucía|andrea|maria|maría|clara|francisca|esperanza|carmen|conchita|penelope|lupe|mia|jenny|aria|ava|emma|sara|samantha|victoria|karen|shelley|sandy|flo|grandma|raquel|ines|inés|fernanda)\b/i;
+const VHARSH=/espeak|festival|novelty|zarvox|trinoids|whisper|bells|boing|bubbles|cellos|deranged|hysterical|bad news|good news|organ|albert|bahh|jester|superstar|wobble/i;
+function voiceMeta(v){
+  const n=v.name||'',nat=/natural|neural|online/i.test(n),goog=/google/i.test(n),enh=/enhanced|premium|wavenet|studio/i.test(n);
+  const g=VMALE.test(n)?'m':VFEM.test(n)?'f':'';
+  let score=0;
+  if(nat)score+=120;else if(goog)score+=90;else if(enh)score+=80;
+  if(!v.localService)score+=20;
+  if(VHARSH.test(n))score-=150;
+  if(/^(es-(CO|MX|US|419))/i.test(v.lang))score+=18;else if(/^(es-(ES|AR|CL|PE))/i.test(v.lang))score+=12;
+  const clean=n.replace(/^Microsoft\s+/i,'').replace(/\s+Online\s*\(Natural\)/i,'').replace(/\s*-\s*Spanish.*$/i,'').replace(/\s*\([^)]*\)\s*$/,'').trim()||n;
+  const tags=[g==='m'?'Masculina':g==='f'?'Femenina':'',nat?'★ Natural':goog?'★ Google':enh?'★ Mejorada':''].filter(Boolean).join(' · ');
+  return {v,g,nat,goog,score,label:`${clean}${v.lang?' ('+v.lang+')':''}${tags?' · '+tags:''}`};
+}
+function langVoices(lang){
+  if(!('speechSynthesis' in window))return[];
+  return speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith(lang)).map(voiceMeta).sort((a,b)=>b.score-a.score);
+}
+function pickVoice(lang,preset=vPreset()){
+  const vs=langVoices(lang);if(!vs.length)return null;
+  if(B.vn){const exact=vs.find(x=>x.v.voiceURI===B.vn);if(exact)return exact.v}
+  if(preset.g){const match=vs.find(x=>x.g===preset.g&&!VHARSH.test(x.v.name));if(match)return match.v}
+  return vs[0].v;
+}
+function cleanSpeak(t){return t.replace(/[«»"“”\[\]]/g,'').replace(/\s*[—–]\s*/g,', ').replace(/\s+/g,' ').trim()}
+let speaking=false, speakSeq=0, speakTimer=null;
+function stopSpeech(){
+  speakSeq++;clearTimeout(speakTimer);
+  $$('#cols .v.speaking').forEach(e=>e.classList.remove('speaking'));
+  if(speaking){speaking=false;try{speechSynthesis.cancel()}catch(e){}const p=$('#play');if(p)p.textContent='Escuchar'}
+}
+function makeUtt(text,lang,preset=vPreset()){
+  const u=new SpeechSynthesisUtterance(cleanSpeak(text));
+  const v=pickVoice(lang,preset);
+  if(v){u.voice=v;u.lang=v.lang}else u.lang={es:'es-CO',en:'en-US',pt:'pt-BR'}[lang]||'es-ES';
+  u.rate=vRate();u.pitch=vPitch();u.volume=preset.vol;
+  return u;
+}
 async function speak(){
   if(speaking)return stopSpeech();
   try{
-    const d=await load(B.v),l={es:'es-ES',en:'en-US',pt:'pt-BR'}[ver(B.v).l];
-    speechSynthesis.cancel();speaking=true;$('#play').textContent='Detener';
-    const vs=d[B.b][B.c-1].filter(Boolean);
-    vs.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=l;if(i===vs.length-1)u.onend=stopSpeech;speechSynthesis.speak(u)});
+    const d=await load(B.v),lang=ver(B.v).l,preset=vPreset();
+    const raw=d[B.b]?.[B.c-1]||[], items=[];
+    raw.forEach((t,i)=>{if(t)items.push({n:i+1,t})});
+    if(!items.length)return toast('No hay versículos para escuchar.');
+    let start=0;
+    if(sel.size){const first=Math.min(...selNums());const idx=items.findIndex(x=>x.n>=first);if(idx>=0)start=idx}
+    speechSynthesis.cancel();
+    const seq=++speakSeq;speaking=true;
+    const p=$('#play');if(p)p.textContent='Detener';
+    const next=i=>{
+      if(!speaking||seq!==speakSeq)return;
+      if(i>=items.length)return stopSpeech();
+      $$('#cols .v.speaking').forEach(e=>e.classList.remove('speaking'));
+      const el=$(`#cols .v[data-n="${items[i].n}"]`);
+      if(el){el.classList.add('speaking');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+      const u=makeUtt(items[i].t,lang,preset);
+      u.onend=()=>{if(seq!==speakSeq)return;if(i===items.length-1)stopSpeech();else speakTimer=setTimeout(()=>next(i+1),preset.pause)};
+      u.onerror=e=>{if(seq!==speakSeq)return;if(e.error!=='canceled'&&e.error!=='interrupted')stopSpeech()};
+      speechSynthesis.speak(u);
+    };
+    next(start);
   }catch(e){stopSpeech();toast('Este navegador no permite la lectura en voz alta.')}
+}
+function voiceModal(){
+  if(!('speechSynthesis' in window))return toast('Este navegador no permite la lectura en voz alta.');
+  const lang=ver(B.v).l;
+  const body=`<p class="mut mt0 mb10">Elige un estilo agradable y, si lo deseas, selecciona una voz específica de tu navegador.</p>
+    <div class="vpresets" id="vp"></div>
+    <label class="field">Voz en ${esc(LANG[lang])}<select id="vsel" class="wide"></select></label>
+    <div class="vrange">
+      <label>Velocidad<div class="vrow"><input type="range" id="vr" min="0.70" max="1.25" step="0.02"><span id="vrv"></span></div></label>
+      <label>Tono (grave ↔ agudo)<div class="vrow"><input type="range" id="vpitch" min="0.75" max="1.15" step="0.02"><span id="vpv"></span></div></label>
+    </div>
+    <p class="mut m0 mt14">Consejo: en Microsoft Edge o Google Chrome encontrarás voces “Natural” y de narrador mucho más suaves y reales.</p>`;
+  const m=modal('Opciones de voz',body,'<button class="btn" id="vtest">▶ Probar voz</button><button class="btn pri" data-x>Listo</button>');
+  const draw=()=>{
+    const pr=vPreset();
+    $('#vp',m).innerHTML=VPRESETS.map(x=>`<button class="vpcard ${x.id===pr.id?'on':''}" data-vp="${x.id}"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></button>`).join('');
+    const vs=langVoices(lang), auto=pickVoice(lang,pr), autoInfo=auto?voiceMeta(auto).label:'Predeterminada del sistema';
+    $('#vsel',m).innerHTML=`<option value="" ${!B.vn?'selected':''}>Automática · ${esc(autoInfo)}</option>`+
+      (vs.length?vs.map(x=>`<option value="${esc(x.v.voiceURI)}" ${B.vn===x.v.voiceURI?'selected':''}>${esc(x.label)}</option>`).join(''):'<option disabled>No se detectaron voces adicionales para este idioma</option>');
+    const r=vRate(), pt=vPitch();
+    $('#vr',m).value=r;$('#vrv',m).textContent=r.toFixed(2)+'×';
+    $('#vpitch',m).value=pt;$('#vpv',m).textContent=pt.toFixed(2);
+    const btn=$('#vbtn');if(btn)btn.textContent='Voz: '+pr.n;
+  };
+  draw();
+  $('#vp',m).addEventListener('click',e=>{
+    const id=e.target.closest('[data-vp]')?.dataset.vp;if(!id)return;
+    B.vp=id;B.vr=null;B.vpitch=null;saveB();draw();
+  });
+  $('#vsel',m).addEventListener('change',e=>{B.vn=e.target.value;saveB();draw()});
+  $('#vr',m).addEventListener('input',e=>{B.vr=parseFloat(e.target.value);$('#vrv',m).textContent=B.vr.toFixed(2)+'×';saveB()});
+  $('#vpitch',m).addEventListener('input',e=>{B.vpitch=parseFloat(e.target.value);$('#vpv',m).textContent=B.vpitch.toFixed(2);saveB()});
+  $('#vtest',m).onclick=()=>{
+    stopSpeech();try{speechSynthesis.cancel()}catch(e){}
+    const sample={es:'El Señor es mi pastor; nada me falta. En lugares de delicados pastos me hará descansar.',en:'The Lord is my shepherd; I shall not want. He makes me lie down in green pastures.',pt:'O Senhor é o meu pastor; nada me faltará. Deitar-me faz em verdes pastos.'}[lang];
+    speechSynthesis.speak(makeUtt(sample,lang,vPreset()));
+  };
+  const onv=()=>{if($('#vsel',m))draw();else speechSynthesis.removeEventListener?.('voiceschanged',onv)};
+  speechSynthesis.addEventListener?.('voiceschanged',onv);
 }
 function openRef(b,c,v){B.b=b;B.c=c;flash=v||0;saveB();go('biblia')}
 
