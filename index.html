@@ -165,6 +165,269 @@ function drawWho(){
   el.innerHTML=o('','Sesión: Administrador')+`<optgroup label="Probar como rol">${ROLES.map(x=>o('r:'+RID[x],'Rol: '+x)).join('')}</optgroup>`+(us.length?`<optgroup label="Probar como persona">${us.map(u=>o('u:'+u.id,fullName(u)+' · '+normRol(u.rol))).join('')}</optgroup>`:'');
 }
 
+
+/* ---------- cuentas: inicio de sesión, registro y sesión de administrador ---------- */
+let MODE='local',acct=null,srvInfo=null,pollT=null,lastPull='',authTab='in',fails=0,lockUntil=0;
+const http=async(method,url,body)=>{
+  const o={method,credentials:'same-origin',headers:{'X-CCP':'1'}};
+  if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+  const r=await fetch(url,o);let d=null;try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d?.error||'No se pudo completar la acción.');e.status=r.status;throw e}
+  return d;
+};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function hashPw(pw,salt){
+  salt=salt||crypto.getRandomValues(new Uint8Array(16));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:210000},key,256);
+  return {s:b64(salt),h:b64(bits),i:210000};
+}
+async function checkPw(pw,c){if(!c||!c.s||!c.h)return false;try{return (await hashPw(pw,unb64(c.s))).h===c.h}catch(e){return false}}
+const acctUser=()=>{if(!acct)return null;if(acct.admin)return acct.u;return S().usuarios[acct.id]||(acct.reg&&real.registros[uidViewer])||acct.u};
+const hasPass=u=>MODE==='server'?!!u.tieneClave:!!(S().credenciales&&S().credenciales[u.id]);
+const adminAcct=()=>({admin:true,id:'admin',u:{nombres:names[uidViewer]||'Administrador',apellidos:'',rol:'Pastor/Pastora',estado:'Activo'}});
+const MIN_PW=8;
+function checkAcct(){
+  if(!acct||acct.admin)return false;
+  const u=acctUser();
+  if(u&&u.estado==='Inactivo'){doLogout('Tu cuenta fue desactivada. Habla con el administrador.');return true}
+  return false;
+}
+function showLoading(){$('#auth').innerHTML='<div class="auth-card"><img class="logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"><p class="mut ctr">Cargando…</p></div>'}
+function showAuth(msg,tab){
+  $('#app').hidden=true;closeModal();
+  const el=$('#auth');el.hidden=false;
+  const admin=MODE!=='server'&&owner,open=MODE==='server'?srvInfo?.registro!==false:true;
+  if(tab)authTab=tab;if(!open)authTab='in';
+  const f=(id,l,t='text',x='')=>`<label>${l}<input type="${t}" id="${id}" ${x}></label>`;
+  el.innerHTML=`<div class="auth-card">
+    <img class="logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481">
+    <h1>Plataforma CCP Jamundí</h1>
+    <p class="mut ctr m0">Gestión administrativa de la iglesia</p>
+    ${admin?`<button class="btn pri auth-admin mt16" id="a-admin">${icon('lock')} Entrar como administrador</button><p class="mut hint ctr">Es la sesión del dueño de la plataforma, verificada por Claude. No usa contraseña.</p><div class="auth-or"><span>o con una cuenta</span></div>`:''}
+    <div class="auth-tabs" role="tablist"><button role="tab" id="t-in" aria-selected="${authTab==='in'}">Iniciar sesión</button>${open?`<button role="tab" id="t-up" aria-selected="${authTab==='up'}">Crear cuenta</button>`:''}</div>
+    <p class="amsg" id="a-msg" role="alert">${esc(msg||'')}</p>
+    <form class="form" id="f-in" novalidate ${authTab==='in'?'':'hidden'}>
+      <label class="full">Correo<input type="email" id="li-correo" autocomplete="username" inputmode="email"></label>
+      <label class="full">Contraseña<input type="password" id="li-pw" autocomplete="current-password"></label>
+      <button class="btn pri full ctrb" id="li-ok">Entrar</button>
+    </form>
+    <form class="form" id="f-up" novalidate ${authTab==='up'?'':'hidden'}>
+      ${f('rg-nombres','Nombres *','text','autocomplete="given-name"')}${f('rg-apellidos','Apellidos *','text','autocomplete="family-name"')}
+      <label>Tipo de documento<select id="rg-tipoDoc"><option>CC</option><option>TI</option><option>CE</option><option>PA</option><option>RC</option></select></label>${f('rg-documento','Número de documento *')}
+      <label class="full">Correo * (con este iniciarás sesión)<input type="email" id="rg-correo" autocomplete="email" inputmode="email"></label>
+      ${f('rg-telefono','Teléfono','tel','autocomplete="tel"')}<span></span>
+      <label>Contraseña * (mínimo ${MIN_PW})<input type="password" id="rg-pw" autocomplete="new-password"></label><label>Repite la contraseña *<input type="password" id="rg-pw2" autocomplete="new-password"></label>
+      <label class="chk full"><input type="checkbox" id="rg-consent"> Autorizo el tratamiento de mis datos personales (Ley 1581 de 2012) *</label>
+      <p class="mut hint full m0">Tu cuenta se crea como Visitante. El administrador puede cambiar tu rol después.</p>
+      <button class="btn pri full ctrb" id="rg-ok">Crear cuenta</button>
+    </form>
+    ${MODE==='claude'?'<p class="mut hint ctr mt14">Versión de prueba: pueden crear cuenta y entrar las personas a las que el administrador dio acceso a esta página. Con el servidor propio (guía en Usuarios) cualquiera puede registrarse.</p>':''}
+  </div>`;
+  const say=t=>{$('#a-msg').textContent=t};
+  $('#t-in').onclick=()=>showAuth('','in');if($('#t-up'))$('#t-up').onclick=()=>showAuth('','up');
+  if($('#a-admin'))$('#a-admin').onclick=()=>setAcct(adminAcct());
+  const busy=(b,on,t)=>{b.disabled=on;b.textContent=on?'Un momento…':t};
+  $('#f-in').addEventListener('submit',async e=>{
+    e.preventDefault();const b=$('#li-ok');
+    if(Date.now()<lockUntil)return say(`Demasiados intentos. Espera ${Math.ceil((lockUntil-Date.now())/1000)} segundos.`);
+    const correo=$('#li-correo').value.trim(),pw=$('#li-pw').value;
+    if(!correo||!pw)return say('Escribe tu correo y tu contraseña.');
+    busy(b,true);say('');
+    try{const a=await doLogin(correo,pw);fails=0;setAcct(a)}
+    catch(er){if(er.status!==429&&++fails>=5){fails=0;lockUntil=Date.now()+30000}say(er.message);busy(b,false,'Entrar')}
+  });
+  $('#f-up').addEventListener('submit',async e=>{
+    e.preventDefault();const b=$('#rg-ok'),g=id=>$('#'+id).value.trim();
+    const d={nombres:g('rg-nombres'),apellidos:g('rg-apellidos'),tipoDoc:$('#rg-tipoDoc').value,documento:g('rg-documento'),correo:g('rg-correo').toLowerCase(),telefono:g('rg-telefono'),password:$('#rg-pw').value,consent:$('#rg-consent').checked};
+    if(!d.nombres||!d.apellidos||!d.documento)return say('Completa nombres, apellidos y número de documento.');
+    if(!/^\S+@\S+\.\S+$/.test(d.correo))return say('Escribe un correo válido.');
+    if(d.password.length<MIN_PW)return say(`La contraseña debe tener al menos ${MIN_PW} caracteres.`);
+    if(d.password!==$('#rg-pw2').value)return say('Las contraseñas no coinciden.');
+    if(!d.consent)return say('Necesitamos tu autorización para el tratamiento de datos.');
+    busy(b,true);say('');
+    try{setAcct(await doRegister(d))}catch(er){say(er.message);busy(b,false,'Crear cuenta')}
+  });
+  const first=$(authTab==='up'?'#rg-nombres':'#li-correo');if(first&&innerWidth>760)first.focus();
+}
+const BAD=()=>Object.assign(new Error('Correo o contraseña incorrectos.'),{status:401});
+async function doLogin(correo,pw){
+  correo=correo.trim().toLowerCase();
+  if(MODE==='server'){const d=await http('POST','api/login',{correo,password:pw});return{id:d.usuario.id,u:d.usuario,admin:d.admin}}
+  if(db&&uidViewer){
+    let x=null;try{x=await db.doc('registros/'+uidViewer).get()}catch(e){}
+    if(x&&x.exists){const r=x.data();
+      if(norm(r.correo||'')===norm(correo)&&await checkPw(pw,r.pass)){
+        if(r.error)throw new Error('Tu registro no se pudo completar: ya existía una persona con ese correo o documento. Habla con el administrador.');
+        if(r.estado==='Inactivo')throw new Error('Tu cuenta está inactiva. Habla con el administrador.');
+        return{id:r.usuarioId||uidViewer,reg:true,u:r}}}
+  }
+  const hit=Object.entries(real.usuarios).find(([,x])=>x.correo&&norm(x.correo)===norm(correo));
+  if(hit&&await checkPw(pw,real.credenciales[hit[0]])){
+    if(hit[1].estado==='Inactivo')throw new Error('Tu cuenta está inactiva. Habla con el administrador.');
+    return{id:hit[0],u:hit[1]}}
+  throw BAD();
+}
+async function doRegister(d){
+  if(MODE==='server'){const r=await http('POST','api/registro',d);return{id:r.usuario.id,u:r.usuario,admin:false}}
+  const pass=await hashPw(d.password);
+  const dup=Object.values(real.usuarios).find(x=>x.documento===d.documento||(x.correo&&norm(x.correo)===norm(d.correo)));
+  if(dup)throw new Error('Ya existe una cuenta con ese documento o correo. Inicia sesión o habla con el administrador.');
+  const base={nombres:d.nombres,apellidos:d.apellidos,tipoDoc:d.tipoDoc,documento:d.documento,nacimiento:'',telefono:d.telefono,correo:d.correo,direccion:'',rol:'Visitante',estado:'Activo',consent:true};
+  if(canWrite||!db){
+    const id=uid();
+    if(!await save('usuarios',id,{...base,origen:'registro'}))throw new Error('No se pudo crear la cuenta. Inténtalo de nuevo.');
+    if(!await save('credenciales',id,pass))throw new Error('No se pudo guardar la contraseña. Inténtalo de nuevo.');
+    return{id,u:base};
+  }
+  if(db&&uidViewer){
+    const ref=db.doc('registros/'+uidViewer);
+    const ya=await ref.get();if(ya.exists)throw new Error('Ya creaste una cuenta desde este acceso. Inicia sesión.');
+    const doc={...base,pass,fecha:new Date().toISOString()};
+    try{await ref.set(doc)}catch(e){throw new Error('No tienes permiso para crear una cuenta en esta versión de prueba. Pide al administrador que te dé acceso o que cree tu cuenta.')}
+    return{id:uidViewer,reg:true,u:doc};
+  }
+  throw new Error('Para crear una cuenta debes abrir la plataforma con tu cuenta de Claude y tener acceso de colaborador. Pídeselo al administrador.');
+}
+function setAcct(a,restore){
+  acct=a;
+  if(MODE==='server'){owner=!!a.admin;uidViewer=a.id;names[a.id]=fullName(a.u)}
+  else if(!restore)ls.set('ccp.sesion',{k:a.admin?'admin':a.reg?'reg':'u',id:a.id});
+  enterApp();
+}
+function enterApp(){
+  $('#auth').hidden=true;$('#app').hidden=false;who='';
+  if(MODE==='server'){pull();startPoll()}
+  setState();drawWho();drawAcct();drawNav();show(fromHash());ingest();
+}
+async function doLogout(msg){
+  if(MODE==='server'){try{await http('POST','api/logout')}catch(e){}stopPoll();COLS.forEach(c=>real[c]={});lastPull='';owner=false;uidViewer=null}
+  ls.set('ccp.sesion',null);acct=null;who='';demo=null;person='';
+  drawAcct();setState();showAuth(msg||'','in');
+}
+function drawAcct(){
+  const b=$('#acctBtn'),o=$('#outBtn');if(!b)return;
+  if(!acct){b.hidden=o.hidden=true;return}
+  const u=acctUser()||{};b.hidden=o.hidden=false;
+  b.textContent=acct.admin?'Administrador':(u.nombres||'Mi cuenta');b.title='Mi cuenta';
+}
+function acctModal(){
+  const u=acctUser()||{},canPw=MODE==='server'||!acct.admin;
+  const m=modal('Mi cuenta',`<div class="acct"><p class="m0"><b>${esc(acct.admin?'Administrador del sistema':fullName(u))}</b></p>
+    ${u.correo?`<p class="mut m0">${esc(u.correo)}</p>`:''}<p class="mt8"><span class="tag">${esc(acct.admin?'Sesión de administrador':normRol(u.rol))}</span></p>
+    ${acct.admin&&MODE!=='server'?'<p class="mut">Tu sesión de administrador usa tu cuenta de Claude, por eso no tiene contraseña.</p>':''}</div>
+    ${canPw?`<form class="form mt14" id="pwf" novalidate><h3 class="full m0">Cambiar contraseña</h3>
+      <label class="full">Contraseña actual<input type="password" id="pw0" autocomplete="current-password"></label>
+      <label>Nueva (mínimo ${MIN_PW})<input type="password" id="pw1" autocomplete="new-password"></label><label>Repite la nueva<input type="password" id="pw2" autocomplete="new-password"></label>
+      <p class="err full m0" id="pwerr" role="alert"></p></form>`:''}`,
+    `<button class="btn" data-x>Cerrar</button>${canPw?'<button class="btn pri" id="pwok">Cambiar contraseña</button>':''}<button class="btn dan" id="pwout">Cerrar sesión</button>`);
+  $('#pwout',m).onclick=()=>doLogout();
+  if(canPw)$('#pwok',m).onclick=async()=>{
+    const err=t=>{$('#pwerr',m).textContent=t},a=$('#pw0',m).value,n=$('#pw1',m).value;
+    if(!a)return err('Escribe tu contraseña actual.');
+    if(n.length<MIN_PW)return err(`La nueva contraseña debe tener al menos ${MIN_PW} caracteres.`);
+    if(n!==$('#pw2',m).value)return err('Las contraseñas nuevas no coinciden.');
+    $('#pwok',m).disabled=true;err('');
+    try{await changePw(a,n);closeModal();toast('Contraseña cambiada')}catch(e){err(e.message);$('#pwok',m).disabled=false}
+  };
+}
+async function changePw(actual,nueva){
+  if(MODE==='server'){await http('POST','api/yo/clave',{actual,nueva});return}
+  const nuevo=await hashPw(nueva);
+  if(acct.reg){
+    const ref=db.doc('registros/'+uidViewer),x=await ref.get(),r=x.data();
+    if(!await checkPw(actual,r.pass))throw new Error('La contraseña actual no es correcta.');
+    await ref.set({...r,pass:nuevo});return;
+  }
+  if(!await checkPw(actual,real.credenciales[acct.id]))throw new Error('La contraseña actual no es correcta.');
+  if(!await save('credenciales',acct.id,nuevo))throw new Error('No se pudo guardar. Inténtalo de nuevo.');
+  await mirror(acct.id);
+}
+/* Versión de prueba: el administrador convierte los registros en usuarios (rol Visitante) */
+const ingested=new Set();
+async function ingest(){
+  if(!acct?.admin||MODE!=='claude'||!db||demo)return;
+  for(const [rid,r] of Object.entries(real.registros)){
+    if(r.usuarioId||r.error||ingested.has(rid))continue;ingested.add(rid);
+    try{
+      const dup=list('usuarios').find(x=>x.documento===r.documento||(x.correo&&norm(x.correo)===norm(r.correo)));
+      if(dup){await db.doc('registros/'+rid).set({...r,error:'repetido'});toast(`Registro repetido de ${r.nombres}: ya existe ese correo o documento.`);continue}
+      const id=uid();
+      if(!await save('usuarios',id,{nombres:r.nombres,apellidos:r.apellidos,tipoDoc:r.tipoDoc,documento:r.documento,nacimiento:'',telefono:r.telefono||'',correo:r.correo,direccion:'',rol:'Visitante',estado:'Activo',consent:true,viewerId:rid,origen:'registro'}))continue;
+      await save('credenciales',id,r.pass);
+      await db.doc('registros/'+rid).set({...r,usuarioId:id,rol:'Visitante',estado:'Activo'});
+      toast(`Nueva cuenta creada: ${r.nombres} ${r.apellidos} (Visitante)`);
+    }catch(e){ingested.delete(rid)}
+  }
+}
+/* Copia rol, estado y contraseña al registro propio de la persona para que pueda entrar */
+async function mirror(id){
+  const u=real.usuarios[id];if(!u?.viewerId||!db||demo)return;
+  const r=real.registros[u.viewerId]||{},c=real.credenciales[id];
+  try{await db.doc('registros/'+u.viewerId).set({...r,nombres:u.nombres,apellidos:u.apellidos,correo:u.correo,rol:normRol(u.rol),estado:u.estado,usuarioId:id,...(c?{pass:c}:{})})}catch(e){}
+}
+async function dropAccess(id){
+  const vid=S().usuarios[id]?.viewerId;
+  delete real.credenciales[id];
+  if(MODE==='claude'&&db&&!demo){try{await db.collection('credenciales').doc(id).delete()}catch(e){}if(vid)try{await db.doc('registros/'+vid).delete()}catch(e){}}
+}
+/* Servidor propio: lectura periódica de los datos */
+async function pull(){
+  try{
+    const r=await fetch('api/datos',{credentials:'same-origin'});
+    if(r.status===401){if(acct)doLogout('Tu sesión terminó. Inicia sesión de nuevo.');return}
+    if(!r.ok)return;
+    const t=await r.text();if(t===lastPull)return;lastPull=t;
+    const d=JSON.parse(t);COLS.forEach(c=>real[c]=d[c]||{});
+    if(!demo)refresh();
+  }catch(e){}
+}
+function startPoll(){stopPoll();pollT=setInterval(()=>{if(!document.hidden)pull()},15000)}
+function stopPoll(){clearInterval(pollT);pollT=null}
+function assetsShim(){return{
+  upload:async f=>{
+    const r=await fetch('api/archivos',{method:'POST',credentials:'same-origin',headers:{'X-CCP':'1','Content-Type':f.type||'application/octet-stream','X-Nombre':encodeURIComponent(f.name||'archivo')},body:f});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No se pudo subir el archivo.');return d;
+  },
+  delete:async id=>{await http('DELETE','api/archivos/'+id)}
+}}
+function dlShim(){return{save:async({filename,data})=>{
+  const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}}}
+async function restoreAcct(){
+  if(MODE==='server'){const d=await http('GET','api/yo');return{id:d.usuario.id,u:d.usuario,admin:d.admin}}
+  const s=ls.get('ccp.sesion',null);if(!s)return null;
+  if(s.k==='admin')return owner?adminAcct():null;
+  if(s.k==='reg'&&db&&uidViewer){const x=await db.doc('registros/'+uidViewer).get();if(x.exists){const r=x.data();if(r.estado!=='Inactivo'&&!r.error)return{id:r.usuarioId||uidViewer,reg:true,u:r}}}
+  if(s.k==='u'&&db&&canWrite){const x=await db.collection('usuarios').doc(s.id).get();if(x.exists&&x.data().estado!=='Inactivo')return{id:s.id,u:x.data()}}
+  return null;
+}
+/* Guía de base de datos (solo administrador) */
+function vGuiaBD(v){
+  const srv=MODE==='server';
+  v.innerHTML=`<div class="gd">
+    <p class="mt0"><span class="tag ${srv?'ok':'pend'}">${srv?'Servidor propio conectado':'Versión de prueba'}</span></p>
+    <p>${srv?'Los usuarios, las contraseñas y los demás registros se guardan en la base de datos de tu servidor. Los permisos se hacen cumplir en el servidor.':'Hoy los registros se guardan en el almacenamiento de esta página (Claude). Sirve para probar, pero no es una base de datos propia y el inicio de sesión no protege los datos de verdad.'}</p>
+    <h3>Para conectar tu propia base de datos</h3>
+    <ol>
+      <li>Instala Node.js 22.13 o superior en el computador o servidor donde vivirá la plataforma.</li>
+      <li>Copia la carpeta <code>servidor</code> junto a <code>index.html</code>, <code>styles.css</code>, <code>logo-ccp.png</code> y la carpeta <code>biblia</code>.</li>
+      <li>Copia <code>.env.example</code> como <code>.env</code> y escribe tu correo y una contraseña larga de administrador.</li>
+      <li>Dentro de <code>servidor</code> ejecuta <code>node server.js</code> y abre <code>http://localhost:3000</code>.</li>
+      <li>Entra con el correo y la contraseña de administrador. Desde Usuarios creas cuentas y asignas contraseñas.</li>
+      <li>Para internet: ponla detrás de HTTPS (Caddy o Nginx), activa <code>COOKIE_SEGURA=1</code> y programa copias de seguridad del archivo <code>datos/ccp.db</code>.</li>
+    </ol>
+    <p>La guía completa, con la tabla de usuarios, copias de seguridad y cómo usar PostgreSQL o MySQL, está en el archivo <b>GUIA-BASE-DE-DATOS.md</b>.</p>
+    <h3>Cómo funciona el acceso</h3>
+    <ul>
+      <li>Quien crea una cuenta (pantalla de inicio) queda en Usuarios con el rol <b>Visitante</b>.</li>
+      <li>Solo tú, como administrador, cambias el rol y la contraseña de una persona.</li>
+      <li>Un Pastor/Pastora o Líder puede editar los datos de otras personas, pero no su rol ni su contraseña.</li>
+    </ul></div>`;
+}
+
 /* ---------- iconos y navegación ---------- */
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',coin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .6 3.2 2.6 3.5 5"/>'};
 IC.kids='<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.500-.5 3.5-2M9 9.500v.5M15 9.500v.5"/>';
@@ -271,17 +534,12 @@ function copy(text){
   try{navigator.clipboard.writeText(text).then(()=>toast('Copiado'),fail)}catch(e){fail()}
 }
 
-Biblia
 /* ---------- Biblia ---------- */
 const VERS=[
  {id:'rv1909',ab:'RVR1909',n:'Reina-Valera 1909',l:'es',lic:'Dominio público'},
  {id:'vbl',ab:'VBL',n:'Versión Biblia Libre',l:'es',lic:'CC BY-SA 4.0 · © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila'},
  {id:'bes',ab:'BES',n:'La Biblia en Español Sencillo',l:'es',lic:'CC BY 4.0 · © 2018 AudioBiblia.org / Irma Flores'},
  {id:'pddpt',ab:'PDPT',n:'Palabra de Dios para ti',l:'es',lic:'CC BY-SA 4.0 · © 2017-2022 Asociación Bíblica Latinoamericana'},
- {id:'tla',ab:'TLA',n:'Traducción en Lenguaje Actual',l:'es',lic:'© Sociedades Bíblicas Unidas, 2002, 2004'},
- {id:'pdt',ab:'PDT',n:'Palabra de Dios para Todos',l:'es',lic:'© Bible League International'},
- {id:'rvc',ab:'RVC',n:'Reina Valera Contemporánea',l:'es',lic:'© Sociedades Bíblicas Unidas, 2009, 2010'},
- {id:'ntv',ab:'NTV',n:'Nueva Traducción Viviente',l:'es',lic:'© Tyndale House Foundation, 2010'},
  {id:'kjv',ab:'KJV',n:'King James Version',l:'en',lic:'Dominio público fuera del Reino Unido'},
  {id:'web',ab:'WEB',n:'World English Bible',l:'en',lic:'Dominio público'},
  {id:'arc',ab:'ARC1911',n:'Almeida Revista e Corrigida (1911)',l:'pt',lic:'Dominio público'}
@@ -299,7 +557,7 @@ function load(id){
   if(!cache[id])cache[id]=fetch('biblia/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[id];throw e});
   return cache[id];
 }
-let B={v:'rv1909',b:'JHN',c:3,cmp:'',size:19,vp:'narrador',vn:'',vr:null,vpitch:null,...ls.get('ccp.biblia',{})};
+let B={v:'rv1909',b:'JHN',c:3,cmp:'',size:19,...ls.get('ccp.biblia',{})};
 let sel=new Set(), flash=0;
 let marks=ls.get('ccp.marcas',{});
 const saveB=()=>ls.set('ccp.biblia',B);
@@ -321,7 +579,7 @@ function vBiblia(v){
       <button class="btn" data-b="cmp">${B.cmp?'Quitar comparación':'Comparar'}</button>
       <button class="btn" data-b="minus" aria-label="Letra más pequeña">A−</button>
       <button class="btn" data-b="plus" aria-label="Letra más grande">A+</button>
-      ${'speechSynthesis' in window?`<button class="btn" data-b="play" id="play">Escuchar</button><button class="btn" data-b="voice" id="vbtn" title="Configurar voz y estilo de lectura">Voz: ${esc(vPreset().n)}</button>`:''}
+      ${'speechSynthesis' in window?'<button class="btn" data-b="play" id="play">Escuchar</button>':''}
     </div>
     <div class="cols" id="cols"><div class="empty">Cargando…</div></div>
     <div id="vbar"></div>
@@ -339,7 +597,7 @@ async function drawChapter(){
     const vs=data[n][B.b]?.[B.c-1]||[];
     return `<article class="chap" style="font-size:${B.size}px" lang="${ver(id).l}"><div class="ttl"><b>${esc(bname(B.b,id))}</b><i>${B.c}</i><small>${esc(ver(id).n)}</small></div><p>${vs.map((t,i)=>{
       if(!t)return'';const k=B.b+'.'+B.c+'.'+(i+1),m=marks[k]||{};
-      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut lic">${esc(ver(id).lic)}. Se omiten notas y títulos.</p></article>`}).join('');
+      return `<span class="v ${m.c?'h'+m.c:''} ${m.s?'saved':''}" data-k="${k}" data-n="${i+1}" tabindex="0"><sup>${i+1}</sup>${esc(t)}</span> `}).join('')}</p><p class="mut lic">${esc(ver(id).lic)}. Texto de la colección Open Bibles, convertido de formato; se omiten notas y títulos.</p></article>`}).join('');
   if(flash){const el=$(`.v[data-n="${flash}"]`,c);if(el){sel.add(el.dataset.k);paintSel();el.scrollIntoView({block:'center'})}flash=0}
 }
 function paintSel(){
@@ -368,7 +626,6 @@ async function readerClick(e){
   if(a==='cmp'){if(B.cmp){B.cmp='';saveB();return vBiblia($('#view'))}return pickVersion(id=>{B.cmp=id;saveB();vBiblia($('#view'))},B.v,B.v)}
   if(a==='plus'||a==='minus'){B.size=Math.min(30,Math.max(14,B.size+(a==='plus'?2:-2)));saveB();$$('.chap').forEach(c=>c.style.fontSize=B.size+'px');return}
   if(a==='play')return speak();
-  if(a==='voice')return voiceModal();
   if(a==='clear'){sel.clear();return paintSel()}
   if(a==='unhl'||a==='save'){
     sel.forEach(k=>{const m={...marks[k],t:Date.now()};if(a==='unhl')delete m.c;else if(m.s)delete m.s;else m.s=1;if(!m.c&&!m.s)delete marks[k];else marks[k]=m});
@@ -401,122 +658,19 @@ async function pickBook(){
   });
 }
 function pickVersion(fn,current,exclude){
-  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 class="mut sec">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">Algunas versiones como RVR1960, NVI y LBLA tienen derechos de autor independientes y requieren licencia.</p>');
+  const m=modal('Versiones',Object.keys(LANG).map(l=>`<h3 class="mut sec">${LANG[l]}</h3>${VERS.filter(v=>v.l===l&&v.id!==exclude).map(v=>`<button class="pick ${v.id===current?'on':''}" data-v="${v.id}"><b>${v.ab}</b> · ${esc(v.n)}</button>`).join('')}`).join('')+'<p class="mut">RVR1960, NVI, NTV, LBLA y otras versiones tienen derechos de autor y requieren licencia antes de poder incluirlas.</p>');
   m.addEventListener('click',e=>{const id=e.target.closest('[data-v]')?.dataset.v;if(id){closeModal();fn(id)}});
 }
-const VPRESETS=[
-  {id:'narrador',n:'Narrador',d:'Lectura serena y pausada tipo audiolibro',g:'m',rate:.91,pitch:.92,vol:.96,pause:360},
-  {id:'suave',n:'Voz suave',d:'Tono cálido, calmado y relajante',g:'',rate:.86,pitch:.96,vol:.86,pause:420},
-  {id:'masculina',n:'Masculina profunda',d:'Voz grave, firme y agradable',g:'m',rate:.92,pitch:.83,vol:.96,pause:340},
-  {id:'femenina',n:'Femenina cálida',d:'Voz clara, amable y armoniosa',g:'f',rate:.92,pitch:.98,vol:.92,pause:320},
-  {id:'clara',n:'Lectura clara',d:'Ritmo equilibrado a velocidad natural',g:'',rate:.98,pitch:1.0,vol:1.0,pause:240}
-];
-const vPreset=()=>VPRESETS.find(p=>p.id===B.vp)||VPRESETS[0];
-const vRate=()=>typeof B.vr==='number'?B.vr:vPreset().rate;
-const vPitch=()=>typeof B.vpitch==='number'?B.vpitch:vPreset().pitch;
-const VMALE=/\b(male|hombre|masculin|alvaro|álvaro|jorge|gonzalo|tomas|tomás|rodrigo|alonso|emilio|sebastian|sebastián|pablo|raul|raúl|juan|diego|carlos|manuel|andres|andrés|mateo|enrique|antonio|miguel|lucas|gabriel|david|daniel|mark|guy|christopher|eric|andrew|brian|steffan|ryan|liam|thomas|george|arthur|eddy|reed|rocko|grandpa|duarte|tiago|nicolau|valerio|fabian|fabián)\b/i;
-const VFEM=/\b(female|mujer|femenin|salome|salomé|dalia|elena|paloma|elvira|camila|catalina|sofia|sofía|valentina|ximena|paola|monica|mónica|paulina|helena|sabina|laura|lucia|lucía|andrea|maria|maría|clara|francisca|esperanza|carmen|conchita|penelope|lupe|mia|jenny|aria|ava|emma|sara|samantha|victoria|karen|shelley|sandy|flo|grandma|raquel|ines|inés|fernanda)\b/i;
-const VHARSH=/espeak|festival|novelty|zarvox|trinoids|whisper|bells|boing|bubbles|cellos|deranged|hysterical|bad news|good news|organ|albert|bahh|jester|superstar|wobble/i;
-function voiceMeta(v){
-  const n=v.name||'',nat=/natural|neural|online/i.test(n),goog=/google/i.test(n),enh=/enhanced|premium|wavenet|studio/i.test(n);
-  const g=VMALE.test(n)?'m':VFEM.test(n)?'f':'';
-  let score=0;
-  if(nat)score+=120;else if(goog)score+=90;else if(enh)score+=80;
-  if(!v.localService)score+=20;
-  if(VHARSH.test(n))score-=150;
-  if(/^(es-(CO|MX|US|419))/i.test(v.lang))score+=18;else if(/^(es-(ES|AR|CL|PE))/i.test(v.lang))score+=12;
-  const clean=n.replace(/^Microsoft\s+/i,'').replace(/\s+Online\s*\(Natural\)/i,'').replace(/\s*-\s*Spanish.*$/i,'').replace(/\s*\([^)]*\)\s*$/,'').trim()||n;
-  const tags=[g==='m'?'Masculina':g==='f'?'Femenina':'',nat?'★ Natural':goog?'★ Google':enh?'★ Mejorada':''].filter(Boolean).join(' · ');
-  return {v,g,nat,goog,score,label:`${clean}${v.lang?' ('+v.lang+')':''}${tags?' · '+tags:''}`};
-}
-function langVoices(lang){
-  if(!('speechSynthesis' in window))return[];
-  return speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith(lang)).map(voiceMeta).sort((a,b)=>b.score-a.score);
-}
-function pickVoice(lang,preset=vPreset()){
-  const vs=langVoices(lang);if(!vs.length)return null;
-  if(B.vn){const exact=vs.find(x=>x.v.voiceURI===B.vn);if(exact)return exact.v}
-  if(preset.g){const match=vs.find(x=>x.g===preset.g&&!VHARSH.test(x.v.name));if(match)return match.v}
-  return vs[0].v;
-}
-function cleanSpeak(t){return t.replace(/[«»"“”\[\]]/g,'').replace(/\s*[—–]\s*/g,', ').replace(/\s+/g,' ').trim()}
-let speaking=false, speakSeq=0, speakTimer=null;
-function stopSpeech(){
-  speakSeq++;clearTimeout(speakTimer);
-  $$('#cols .v.speaking').forEach(e=>e.classList.remove('speaking'));
-  if(speaking){speaking=false;try{speechSynthesis.cancel()}catch(e){}const p=$('#play');if(p)p.textContent='Escuchar'}
-}
-function makeUtt(text,lang,preset=vPreset()){
-  const u=new SpeechSynthesisUtterance(cleanSpeak(text));
-  const v=pickVoice(lang,preset);
-  if(v){u.voice=v;u.lang=v.lang}else u.lang={es:'es-CO',en:'en-US',pt:'pt-BR'}[lang]||'es-ES';
-  u.rate=vRate();u.pitch=vPitch();u.volume=preset.vol;
-  return u;
-}
+let speaking=false;
+function stopSpeech(){if(speaking){speaking=false;try{speechSynthesis.cancel()}catch(e){}const p=$('#play');if(p)p.textContent='Escuchar'}}
 async function speak(){
   if(speaking)return stopSpeech();
   try{
-    const d=await load(B.v),lang=ver(B.v).l,preset=vPreset();
-    const raw=d[B.b]?.[B.c-1]||[], items=[];
-    raw.forEach((t,i)=>{if(t)items.push({n:i+1,t})});
-    if(!items.length)return toast('No hay versículos para escuchar.');
-    let start=0;
-    if(sel.size){const first=Math.min(...selNums());const idx=items.findIndex(x=>x.n>=first);if(idx>=0)start=idx}
-    speechSynthesis.cancel();
-    const seq=++speakSeq;speaking=true;
-    const p=$('#play');if(p)p.textContent='Detener';
-    const next=i=>{
-      if(!speaking||seq!==speakSeq)return;
-      if(i>=items.length)return stopSpeech();
-      $$('#cols .v.speaking').forEach(e=>e.classList.remove('speaking'));
-      const el=$(`#cols .v[data-n="${items[i].n}"]`);
-      if(el){el.classList.add('speaking');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
-      const u=makeUtt(items[i].t,lang,preset);
-      u.onend=()=>{if(seq!==speakSeq)return;if(i===items.length-1)stopSpeech();else speakTimer=setTimeout(()=>next(i+1),preset.pause)};
-      u.onerror=e=>{if(seq!==speakSeq)return;if(e.error!=='canceled'&&e.error!=='interrupted')stopSpeech()};
-      speechSynthesis.speak(u);
-    };
-    next(start);
+    const d=await load(B.v),l={es:'es-ES',en:'en-US',pt:'pt-BR'}[ver(B.v).l];
+    speechSynthesis.cancel();speaking=true;$('#play').textContent='Detener';
+    const vs=d[B.b][B.c-1].filter(Boolean);
+    vs.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=l;if(i===vs.length-1)u.onend=stopSpeech;speechSynthesis.speak(u)});
   }catch(e){stopSpeech();toast('Este navegador no permite la lectura en voz alta.')}
-}
-function voiceModal(){
-  if(!('speechSynthesis' in window))return toast('Este navegador no permite la lectura en voz alta.');
-  const lang=ver(B.v).l;
-  const body=`<p class="mut mt0 mb10">Elige un estilo agradable y, si lo deseas, selecciona una voz específica de tu navegador.</p>
-    <div class="vpresets" id="vp"></div>
-    <label class="field">Voz en ${esc(LANG[lang])}<select id="vsel" class="wide"></select></label>
-    <div class="vrange">
-      <label>Velocidad<div class="vrow"><input type="range" id="vr" min="0.70" max="1.25" step="0.02"><span id="vrv"></span></div></label>
-      <label>Tono (grave ↔ agudo)<div class="vrow"><input type="range" id="vpitch" min="0.75" max="1.15" step="0.02"><span id="vpv"></span></div></label>
-    </div>
-    <p class="mut m0 mt14">Consejo: en Microsoft Edge o Google Chrome encontrarás voces “Natural” y de narrador mucho más suaves y reales.</p>`;
-  const m=modal('Opciones de voz',body,'<button class="btn" id="vtest">▶ Probar voz</button><button class="btn pri" data-x>Listo</button>');
-  const draw=()=>{
-    const pr=vPreset();
-    $('#vp',m).innerHTML=VPRESETS.map(x=>`<button class="vpcard ${x.id===pr.id?'on':''}" data-vp="${x.id}"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></button>`).join('');
-    const vs=langVoices(lang), auto=pickVoice(lang,pr), autoInfo=auto?voiceMeta(auto).label:'Predeterminada del sistema';
-    $('#vsel',m).innerHTML=`<option value="" ${!B.vn?'selected':''}>Automática · ${esc(autoInfo)}</option>`+
-      (vs.length?vs.map(x=>`<option value="${esc(x.v.voiceURI)}" ${B.vn===x.v.voiceURI?'selected':''}>${esc(x.label)}</option>`).join(''):'<option disabled>No se detectaron voces adicionales para este idioma</option>');
-    const r=vRate(), pt=vPitch();
-    $('#vr',m).value=r;$('#vrv',m).textContent=r.toFixed(2)+'×';
-    $('#vpitch',m).value=pt;$('#vpv',m).textContent=pt.toFixed(2);
-    const btn=$('#vbtn');if(btn)btn.textContent='Voz: '+pr.n;
-  };
-  draw();
-  $('#vp',m).addEventListener('click',e=>{
-    const id=e.target.closest('[data-vp]')?.dataset.vp;if(!id)return;
-    B.vp=id;B.vr=null;B.vpitch=null;saveB();draw();
-  });
-  $('#vsel',m).addEventListener('change',e=>{B.vn=e.target.value;saveB();draw()});
-  $('#vr',m).addEventListener('input',e=>{B.vr=parseFloat(e.target.value);$('#vrv',m).textContent=B.vr.toFixed(2)+'×';saveB()});
-  $('#vpitch',m).addEventListener('input',e=>{B.vpitch=parseFloat(e.target.value);$('#vpv',m).textContent=B.vpitch.toFixed(2);saveB()});
-  $('#vtest',m).onclick=()=>{
-    stopSpeech();try{speechSynthesis.cancel()}catch(e){}
-    const sample={es:'El Señor es mi pastor; nada me falta. En lugares de delicados pastos me hará descansar.',en:'The Lord is my shepherd; I shall not want. He makes me lie down in green pastures.',pt:'O Senhor é o meu pastor; nada me faltará. Deitar-me faz em verdes pastos.'}[lang];
-    speechSynthesis.speak(makeUtt(sample,lang,vPreset()));
-  };
-  const onv=()=>{if($('#vsel',m))draw();else speechSynthesis.removeEventListener?.('voiceschanged',onv)};
-  speechSynthesis.addEventListener?.('voiceschanged',onv);
 }
 function openRef(b,c,v){B.b=b;B.c=c;flash=v||0;saveB();go('biblia')}
 
@@ -560,6 +714,7 @@ async function vMarcados(v){
   el.innerHTML=keys.map(k=>{const [b,c,n]=k.split('.');return `<button class="hit" data-r="${esc(k)}"><b>${marks[k].s?'★ ':''}${esc(bname(b,B.v)||b)} ${+c}:${+n} · ${ver(B.v).ab}</b><span class="${marks[k].c?'h'+esc(marks[k].c):''}">${esc(d[b]?.[c-1]?.[n-1]||'')}</span></button>`}).join('');
   el.onclick=e=>{const h=e.target.closest('[data-r]');if(h){const [b,c,n]=h.dataset.r.split('.');openRef(b,+c,+n)}};
 }
+
 /* ---------- Usuarios ---------- */
 const fullName=u=>`${u.nombres||''} ${u.apellidos||''}`.trim();
 const nameOf=id=>{const u=S().usuarios[id]||S().kids_ninos[id];return u?fullName(u):'Persona eliminada'};
