@@ -430,3 +430,26 @@ details.pick{min-width:210px}details.pick summary{cursor:pointer;padding:6px 8px
 .themesw[aria-checked="true"] .sun{opacity:0}.themesw[aria-checked="true"] .moon{opacity:1}
 @media (pointer:coarse){.themesw{min-height:32px}}
 @media (prefers-reduced-motion:reduce){.themesw .knob,.themesw svg{transition:none}}
+
+/* ==========================================================
+   8. Inicio de sesión, registro y cuenta
+   ========================================================== */
+.auth{position:fixed;inset:0;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 16px;z-index:50}
+.auth-card{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px;box-shadow:var(--shadow);animation:subir .4s var(--ease)}
+.auth-card .logo{display:block;width:112px;height:auto;margin:0 auto 12px;filter:var(--logo-filter)}
+.auth-card h1{font:600 22px/1.2 var(--serif);text-align:center;margin:0 0 4px}
+.ctr{text-align:center}
+.hint{font-size:12px}
+.auth-admin{width:100%;justify-content:center;padding:11px 14px}
+.auth-or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:16px 0 0}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-tabs{display:flex;gap:4px;background:var(--acc-soft);padding:3px;border-radius:9px;margin:14px 0 10px}
+.auth-tabs button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-weight:600;color:var(--mut);transition:background-color .2s,color .2s}
+.auth-tabs button[aria-selected=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0000001f}
+.amsg{min-height:20px;margin:0 0 8px;color:var(--danger);font-size:13px}
+.ctrb{justify-content:center;padding:10px 14px}
+.form .ctrb{width:100%}
+#acctBtn{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.gd{max-width:760px}.gd h3{margin:18px 0 6px}.gd li{margin:4px 0}
+.gd code{background:var(--acc-soft);padding:1px 6px;border-radius:5px;font-size:12.5px}
+@media (max-width:520px){.auth{place-items:start center;padding:16px 12px}.auth-card{padding:22px 16px}}
