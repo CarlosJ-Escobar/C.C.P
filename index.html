@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <link rel="stylesheet" href="styles.css">
 
-<div class="app" id="app">
+<div class="app" id="app" hidden>
   <div class="scrim" data-act="menu"></div>
   <aside class="side">
     <div class="brand"><img class="logo" src="logo-ccp.png" alt="CCP Jamundí" width="628" height="481"></div>
@@ -18,6 +18,7 @@
       <button class="btn tools" data-act="tools" aria-label="Más opciones" aria-expanded="false">⋯</button>
       <div class="toolbox">
         <span class="state" id="state">Conectando…</span>
+        <button class="btn sm" id="acctBtn" data-act="acct" hidden></button><button class="btn sm" id="outBtn" data-act="logout" hidden>Cerrar sesión</button>
         <select id="who" aria-label="Probar la plataforma como"></select>
         <button class="btn sm" data-act="demo" id="demoBtn">Ver con datos de ejemplo</button>
       </div>
@@ -27,6 +28,7 @@
     <nav class="bnav" id="bnav" aria-label="Accesos rápidos"></nav>
   </main>
 </div>
+<div class="auth" id="auth"></div>
 <div id="layer"></div>
 
 <script>
@@ -50,20 +52,25 @@ const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',ma
 const today=()=>iso(new Date());
 
 /* ---------- datos ---------- */
-const COLS=['usuarios','eventos','ofrendas','config','kids_ninos','kids_asistencia','kids_eventos','kids_palabra','plantillas','canciones','recordatorios','parqueadero','free_personas','free_asistencia','free_palabra','mensualidades','mensualidad_pagos','camaras','caf_productos','caf_movs','caf_ventas','caf_clientes','caf_abonos','ministerios','min_prog','min_horarios'];
+const COLS=['usuarios','eventos','ofrendas','config','kids_ninos','kids_asistencia','kids_eventos','kids_palabra','plantillas','canciones','recordatorios','parqueadero','free_personas','free_asistencia','free_palabra','mensualidades','mensualidad_pagos','camaras','caf_productos','caf_movs','caf_ventas','caf_clientes','caf_abonos','ministerios','min_prog','min_horarios','registros','credenciales'];
 const real=Object.fromEntries(COLS.map(c=>[c,{}]));
 let assets=null;
 let demo=null, db=null, dl=null, canWrite=true, uidViewer=null;
 const S=()=>demo||real;
 const list=c=>Object.entries(S()[c]).map(([id,v])=>({...v,id}));
-async function save(c,id,obj){
+async function save(c,id,obj,extra){
   const body={...obj};delete body.id;
-  if(demo){demo[c][id]=body;refresh();return true}
+  if(demo){(demo[c]=demo[c]||{})[id]=body;refresh();return true}
+  if(MODE==='server'){
+    try{await http('PUT','api/col/'+c+'/'+encodeURIComponent(id),{...body,...(extra||{})});real[c][id]=c==='usuarios'?{...body,tieneClave:!!(body.tieneClave||extra?.password)}:body;refresh();return true}
+    catch(e){toast(e.message||'No se pudo guardar.');return false}
+  }
   if(!db){real[c][id]=body;refresh();return true}
   try{await db.collection(c).doc(id).set(body);real[c][id]=body;refresh();return true}
   catch(e){toast('No se pudo guardar. Revisa tus permisos y la conexión.');return false}
 }
 async function remove(c,id){
+  if(MODE==='server'&&!demo){try{await http('DELETE','api/col/'+c+'/'+encodeURIComponent(id));delete real[c][id];refresh()}catch(e){toast(e.message||'No se pudo eliminar.')}return}
   if(demo||!db){delete S()[c][id];refresh();return}
   try{await db.collection(c).doc(id).delete();delete real[c][id];refresh()}
   catch(e){toast('No se pudo eliminar. Inténtalo de nuevo.')}
@@ -86,7 +93,7 @@ function demoData(){
   ofrendas:{o1:{fecha:today(),tipo:'Ofrenda',concepto:'Ofrenda de ejemplo',persona:'',metodo:'Efectivo',monto:250000},o2:{fecha:today(),tipo:'Diezmo',concepto:'Diezmo de ejemplo',persona:'b',metodo:'Transferencia',monto:180000},o3:{fecha:today(),tipo:'Egreso',concepto:'Servicios públicos (ejemplo)',persona:'',metodo:'Transferencia',monto:95000}}};
 }
 function setState(){
-  $('#state').textContent=demo?'Modo ejemplo':db?(canWrite?'Los cambios se guardan':'Solo editores ven los registros'):'Sin guardado: se borra al recargar';
+  $('#state').textContent=demo?'Modo ejemplo':MODE==='server'?'Conectado al servidor':db?(canWrite?'Los cambios se guardan':'Solo editores ven los registros'):'Sin guardado: se borra al recargar';
   $('#demoBtn').textContent=demo?'Salir del ejemplo':'Ver con datos de ejemplo';
   const b=$('#banner');b.hidden=!demo;
   b.textContent=demo?'Estás viendo datos inventados de ejemplo. Nada de lo que hagas aquí se guarda.':'';
@@ -139,6 +146,7 @@ let who='';
 function session(){
   if(who.startsWith('u:')){const u=S().usuarios[who.slice(2)];if(u)return{u,id:who.slice(2),rid:RID[normRol(u.rol)]}}
   if(who.startsWith('r:'))return{rid:who.slice(2)};
+  if(acct){if(acct.admin)return{admin:true};const u=acctUser();return{u,id:acct.id,rid:RID[normRol(u.rol)]}}
   return owner?{admin:true}:{rid:canWrite?'lider':'visitante'};
 }
 function can(k){
@@ -150,14 +158,15 @@ function can(k){
 const isTop=()=>{const x=session();return !!(x.admin||x.rid==='pastor')};
 const canEditUser=u=>can('usuarios_editar')&&(isTop()||normRol(u.rol)!=='Pastor/Pastora');
 function drawWho(){
-  const el=$('#who');el.hidden=!owner;
+  const el=$('#who');el.hidden=!(owner&&acct&&acct.admin);
   if(who.startsWith('u:')&&!S().usuarios[who.slice(2)])who='';
   const o=(v,t)=>`<option value="${esc(v)}" ${who===v?'selected':''}>${esc(t)}</option>`;
   const us=list('usuarios').sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
   el.innerHTML=o('','Sesión: Administrador')+`<optgroup label="Probar como rol">${ROLES.map(x=>o('r:'+RID[x],'Rol: '+x)).join('')}</optgroup>`+(us.length?`<optgroup label="Probar como persona">${us.map(u=>o('u:'+u.id,fullName(u)+' · '+normRol(u.rol))).join('')}</optgroup>`:'');
 }
 
-  /* ---------- cuentas: inicio de sesión, registro y sesión de administrador ---------- */
+
+/* ---------- cuentas: inicio de sesión, registro y sesión de administrador ---------- */
 let MODE='local',acct=null,srvInfo=null,pollT=null,lastPull='',authTab='in',fails=0,lockUntil=0;
 const http=async(method,url,body)=>{
   const o={method,credentials:'same-origin',headers:{'X-CCP':'1'}};
@@ -436,7 +445,7 @@ const MODS=[
  {id:'biblia',t:'Biblia',i:'book',sub:[['biblia','Leer'],['biblia-buscar','Buscar'],['biblia-marcados','Mis marcados']]},
  {id:'ofrendas',t:'Ofrendas',i:'coin',sub:[['ofrendas','Movimientos'],['ofrendas-nueva','Registrar movimiento']]},
  {id:'calendario',t:'Calendario',i:'cal',sub:[['calendario','Ver calendario'],['calendario-nuevo','Nuevo evento'],['calendario-recordatorios','Recordatorios']]},
- {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario']]},
+ {id:'usuarios',t:'Usuarios',i:'users',sub:[['usuarios','Directorio'],['usuarios-nuevo','Registrar usuario'],['usuarios-guia','Base de datos y acceso']]},
  {id:'kids',t:'Kids',i:'kids',sub:[['kids','Asistencia'],['kids-registro','Registro Kids'],['kids-calendario','Calendario Kids'],['kids-palabra','Palabra del día']]},
  {id:'free',t:'Free People',i:'free',sub:[['free','Asistencia'],['free-registro','Registro'],['free-palabra','Palabra']]},
  {id:'alabanza',t:'Alabanza',i:'music',sub:[['alabanza','Canciones'],['alabanza-nueva','Nueva canción']]},
@@ -446,7 +455,7 @@ const MODS=[
  {id:'ministerios',t:'Ministerios',i:'team',sub:[['ministerios','Equipos'],['ministerios-programacion','Programación del mes']]},
  {id:'permisos',t:'Roles y permisos',i:'lock',sub:[['permisos','Permisos por rol'],['permisos-persona','Permisos por persona']]}
 ];
-const NEED={'ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar','alabanza-nueva':'alabanza_editar','parqueadero-entrada':'parqueadero_registrar','parqueadero-panel':'parqueadero_panel','parqueadero-mensualidad':'parqueadero_mensual','calendario-recordatorios':'recordatorios_enviar','cafeteria-ventas':'cafeteria_vender','cafeteria-inventario':'cafeteria_inventario','cafeteria-clientes':'cafeteria_clientes','cafeteria-resumen':'cafeteria_resumen'};
+const NEED={'usuarios-guia':'permisos','ofrendas-nueva':'ofrendas_editar','calendario-nuevo':'calendario_editar','usuarios-nuevo':'usuarios_editar','alabanza-nueva':'alabanza_editar','parqueadero-entrada':'parqueadero_registrar','parqueadero-panel':'parqueadero_panel','parqueadero-mensualidad':'parqueadero_mensual','calendario-recordatorios':'recordatorios_enviar','cafeteria-ventas':'cafeteria_vender','cafeteria-inventario':'cafeteria_inventario','cafeteria-clientes':'cafeteria_clientes','cafeteria-resumen':'cafeteria_resumen'};
 const MODANY={cafeteria:['cafeteria_vender','cafeteria_inventario','cafeteria_clientes','cafeteria_resumen'],parqueadero:['parqueadero_registrar','parqueadero_panel','parqueadero_mensual']};
 const MODNEED={biblia:'biblia_ver',ofrendas:'ofrendas_ver',calendario:'calendario_ver',usuarios:'usuarios_ver',kids:'kids_ver',free:'free_ver',alabanza:'alabanza_ver',ministerios:'ministerios_ver',seguridad:'seguridad_ver',permisos:'permisos'};
 const allowed=r=>{const b=r.split('-')[0],m=MODNEED[b],any=MODANY[b];return (!m||can(m))&&(!any||any.some(can))&&(!NEED[r]||can(NEED[r]))};
@@ -460,6 +469,7 @@ function drawNav(){
 }
 function go(r){if(location.hash==='#'+r)show(r);else location.hash=r}
 function show(r){
+  if(!acct)return;
   if(r==='recordatorios')r='calendario-recordatorios';
   if(r==='cafeteria')r=['cafeteria-ventas','cafeteria-inventario','cafeteria-clientes','cafeteria-resumen'].find(allowed)||'cafeteria-ventas';
   if(r==='parqueadero')r=can('parqueadero_registrar')?'parqueadero-entrada':can('parqueadero_panel')?'parqueadero-panel':'parqueadero-mensualidad';
@@ -480,12 +490,15 @@ function show(r){
 }
 function enter(){const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}
 function render(){
+  if(!acct)return;
   const v=$('#view');
   if(!allowed(route.split('-')[0])||(NEED[route]&&!can(NEED[route])&&!route.startsWith('parqueadero'))){v.innerHTML='<div class="empty">Este rol no tiene acceso a esta sección.</div>';return}
-  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,'calendario-recordatorios':vRecord,'parqueadero-entrada':vPark,'parqueadero-panel':vPark,'parqueadero-mensualidad':vPark,alabanza:vAlabanza,'cafeteria-ventas':vCaf,'cafeteria-inventario':vCaf,'cafeteria-clientes':vCaf,'cafeteria-resumen':vCaf,ministerios:vMin,'ministerios-programacion':vMin,seguridad:vSeg,'seguridad-camaras':vSeg,'seguridad-guia':vSeg,free:vFree,'free-registro':vFree,'free-palabra':vFree,kids:vKids,'kids-registro':vKids,'kids-calendario':vKids,'kids-palabra':vKids,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
+  ({inicio:vInicio,biblia:vBiblia,'biblia-buscar':vBuscar,'biblia-marcados':vMarcados,ofrendas:vOfrendas,calendario:vCal,usuarios:vUsuarios,'usuarios-guia':vGuiaBD,'calendario-recordatorios':vRecord,'parqueadero-entrada':vPark,'parqueadero-panel':vPark,'parqueadero-mensualidad':vPark,alabanza:vAlabanza,'cafeteria-ventas':vCaf,'cafeteria-inventario':vCaf,'cafeteria-clientes':vCaf,'cafeteria-resumen':vCaf,ministerios:vMin,'ministerios-programacion':vMin,seguridad:vSeg,'seguridad-camaras':vSeg,'seguridad-guia':vSeg,free:vFree,'free-registro':vFree,'free-palabra':vFree,kids:vKids,'kids-registro':vKids,'kids-calendario':vKids,'kids-palabra':vKids,permisos:vPermisos,'permisos-persona':vPersonas}[route]||vInicio)(v);
 }
 function refresh(){
-  drawWho();drawNav();
+  if(!acct)return;
+  if(checkAcct())return;
+  drawWho();drawNav();drawAcct();
   if(!allowed(route.split('-')[0])||(NEED[route]&&!can(NEED[route])&&!route.startsWith('parqueadero')))return render();
   if(!$('#view').firstElementChild||$('#view>.empty:only-child'))return render();
   if(route==='permisos'){if(!dirty)render();return}
@@ -521,6 +534,7 @@ function copy(text){
   try{navigator.clipboard.writeText(text).then(()=>toast('Copiado'),fail)}catch(e){fail()}
 }
 
+Biblia
 /* ---------- Biblia ---------- */
 const VERS=[
  {id:'rv1909',ab:'RVR1909',n:'Reina-Valera 1909',l:'es',lic:'Dominio público'},
@@ -809,7 +823,6 @@ async function vMarcados(v){
   el.innerHTML=keys.map(k=>{const [b,c,n]=k.split('.');return `<button class="hit" data-r="${esc(k)}"><b>${marks[k].s?'★ ':''}${esc(bname(b,B.v)||b)} ${+c}:${+n} · ${ver(B.v).ab}</b><span class="${marks[k].c?'h'+esc(marks[k].c):''}">${esc(d[b]?.[c-1]?.[n-1]||'')}</span></button>`}).join('');
   el.onclick=e=>{const h=e.target.closest('[data-r]');if(h){const [b,c,n]=h.dataset.r.split('.');openRef(b,+c,+n)}};
 }
-
 /* ---------- Usuarios ---------- */
 const fullName=u=>`${u.nombres||''} ${u.apellidos||''}`.trim();
 const nameOf=id=>{const u=S().usuarios[id]||S().kids_ninos[id];return u?fullName(u):'Persona eliminada'};
@@ -825,7 +838,7 @@ function vUsuarios(v){
 const filteredUsers=()=>list('usuarios').filter(u=>(!urole||normRol(u.rol)===urole)&&norm([fullName(u),u.documento,u.correo].join(' ')).includes(norm(uq))).sort((a,b)=>fullName(a).localeCompare(fullName(b),'es'));
 function drawUsers(){
   const el=$('#ul');if(!el)return;const us=filteredUsers();
-  el.innerHTML=us.length?`<div class="tbl"><table><thead><tr><th>Nombre</th><th>Documento</th><th>Rol</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(fullName(u))}</b></td><td>${esc(u.tipoDoc)} ${esc(u.documento)}</td><td><span class="tag">${esc(normRol(u.rol))}</span></td><td>${esc(u.telefono)||'—'}</td><td>${esc(u.correo)||'—'}</td><td>${esc(u.estado)}</td><td>${canEditUser(u)?`<button class="btn sm" data-ed="${esc(u.id)}">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:
+  el.innerHTML=us.length?`<div class="tbl"><table><thead><tr><th>Nombre</th><th>Documento</th><th>Rol</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th>Acceso</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(fullName(u))}</b></td><td>${esc(u.tipoDoc)} ${esc(u.documento)}</td><td><span class="tag">${esc(normRol(u.rol))}</span></td><td>${esc(u.telefono)||'—'}</td><td>${esc(u.correo)||'—'}</td><td>${esc(u.estado)}</td><td>${hasPass(u)?'<span class="tag ok">Con contraseña</span>':'<span class="tag">Sin contraseña</span>'}</td><td>${canEditUser(u)?`<button class="btn sm" data-ed="${esc(u.id)}">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:
     `<div class="empty">${list('usuarios').length?'Ningún usuario coincide con la búsqueda.':'Todavía no hay usuarios. Usa “Registrar usuario” para crear el primero.'}</div>`;
 }
 function userForm(id){
@@ -837,6 +850,7 @@ function userForm(id){
   const m=modal(id?'Editar usuario':'Registrar usuario',`<form class="form" id="uf" novalidate>
     ${f('nombres','Nombres *')}${f('apellidos','Apellidos *')}${s('tipoDoc','Tipo de documento',['CC','TI','CE','PA','RC'])}${f('documento','Número de documento *')}
     ${f('nacimiento','Fecha de nacimiento','date')}${f('telefono','Teléfono','tel')}${f('correo','Correo','email')}${f('direccion','Dirección')}${session().admin?s('rol','Rol',ROLES):`<label>Rol (solo lo cambia el administrador)<input type="text" id="f-rol" value="${esc(u.rol)}" disabled></label>`}${s('estado','Estado',['Activo','Inactivo'])}
+    ${session().admin&&!demo?`<label class="full">Contraseña${id?' (déjala vacía para no cambiarla)':' *'}<input type="password" id="f-pw" autocomplete="new-password" placeholder="Mínimo ${MIN_PW} caracteres"></label><p class="mut hint full m0">${hasPass({...cur,id})?'Esta persona ya tiene contraseña. ':''}Inicia sesión con su correo y esta contraseña.${MODE==='claude'?' En la versión de prueba, solo entrarán con ella las personas con acceso de editor; con el servidor propio entra cualquiera.':''}</p>`:''}
     <label class="chk full"><input type="checkbox" name="consent" id="f-consent" ${u.consent?'checked':''}> La persona autoriza el tratamiento de sus datos personales (Ley 1581 de 2012) *</label>
     <p class="err full m0" id="uerr" role="alert"></p></form>`,
     `${id?'<button class="btn dan push" id="del">Eliminar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="ok">${id?'Guardar cambios':'Registrar'}</button>`);
@@ -848,11 +862,20 @@ function userForm(id){
     if(!o.consent)return err('Se necesita la autorización de datos personales para registrar a la persona.');
     const dup=list('usuarios').find(x=>x.id!==id&&(x.documento===o.documento||(o.correo&&norm(x.correo||'')===norm(o.correo))));
     if(dup)return err(`Ya existe un registro con ese documento o correo: ${fullName(dup)}.`);
+    const pw=$('#f-pw',m)?$('#f-pw',m).value:'';
+    if(!id&&$('#f-pw',m)&&!pw)return err('Asigna una contraseña para que la persona pueda iniciar sesión.');
+    if(pw&&pw.length<MIN_PW)return err(`La contraseña debe tener al menos ${MIN_PW} caracteres.`);
+    if(pw&&!o.correo)return err('Escribe el correo de la persona: con él inicia sesión.');
     $('#ok',m).disabled=true;
-    if(await save('usuarios',id||uid(),{...(id?S().usuarios[id]:{}),...o})){closeModal();toast(id?'Cambios guardados':'Usuario registrado')}else $('#ok',m).disabled=false;
+    const nid=id||uid();
+    if(await save('usuarios',nid,{...(id?S().usuarios[id]:{}),...o},MODE==='server'&&pw?{password:pw}:undefined)){
+      if(pw&&MODE!=='server'&&!demo)await save('credenciales',nid,await hashPw(pw));
+      if(MODE==='claude'&&!demo)await mirror(nid);
+      closeModal();toast(id?'Cambios guardados':'Usuario registrado');
+    }else $('#ok',m).disabled=false;
   };
   $('#ok',m).onclick=submit;$('#uf',m).addEventListener('submit',e=>{e.preventDefault();submit()});
-  if(id)$('#del',m).onclick=()=>confirmDel(`¿Eliminar a ${fullName(u)}? Esta acción no se puede deshacer.`,()=>remove('usuarios',id));
+  if(id)$('#del',m).onclick=()=>confirmDel(`¿Eliminar a ${fullName(u)}? Esta acción no se puede deshacer.`,async()=>{await dropAccess(id);await remove('usuarios',id)});
 }
 async function exportUsers(){
   if(!can('usuarios_editar'))return;
@@ -2732,6 +2755,8 @@ document.addEventListener('click',e=>{
   if(a==='tools'){const o=$('.top').classList.toggle('tools-open');e.target.closest('[data-act]').setAttribute('aria-expanded',o)}
   if(a==='demo'){demo=demo?null:demoData();who='';person='';closeModal();setState();drawWho();drawNav();render()}
   if(a==='retry')render();
+  if(a==='acct'&&acct)acctModal();
+  if(a==='logout')doLogout();
 });
 {let tx=null;const sd=$('.side');
   sd.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
@@ -2744,20 +2769,30 @@ const fromHash=()=>location.hash.slice(1)||'inicio';
 addEventListener('hashchange',()=>show(fromHash()));
 if(ls.get('ccp.mini',false))$('#app').classList.add('mini');
 $('#who').addEventListener('change',e=>{who=e.target.value;closeModal();drawNav();render()});
-drawWho();
-show(fromHash());
+showLoading();
 
 (async()=>{
   const use=async n=>{try{return window.claude?await window.claude.use(n):null}catch(e){return null}};
-  const [d,u,down,as]=await Promise.all([use('db'),use('user'),use('downloads'),use('assets')]);
-  db=d;dl=down;assets=as;
-  if(u){uCap=u;try{uidViewer=await u.id();canWrite=await u.canEdit();owner=await u.isOwner()}catch(e){}try{const me=await u.me();if(uidViewer)names[uidViewer]=me.name||''}catch(e){}}
-  setState();drawWho();drawNav();if(!route.startsWith('biblia'))render();
-  if(!db)return;
-  COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
-    real[c]={};s.docs.forEach(x=>real[c][x.id]=x.data());if(!demo)refresh();
+  if(window.claude){
+    MODE='claude';
+    const [d,u,down,as]=await Promise.all([use('db'),use('user'),use('downloads'),use('assets')]);
+    db=d;dl=down;assets=as;
+    if(u){uCap=u;try{uidViewer=await u.id();canWrite=await u.canEdit();owner=await u.isOwner()}catch(e){}try{const me=await u.me();if(uidViewer)names[uidViewer]=me.name||''}catch(e){}}
+  }else{
+    try{const r=await fetch('api/estado',{headers:{'X-CCP':'1'}});const j=r.ok?await r.json():null;if(j&&j.servidor){MODE='server';srvInfo=j}}catch(e){}
+    dl=dlShim();
+  }
+  if(MODE==='server'){owner=false;assets=assetsShim()}
+  setState();
+  if(db)COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
+    real[c]={};s.docs.forEach(x=>real[c][x.id]=x.data());
+    if(c==='registros'||c==='usuarios')ingest();
+    if(!demo)refresh();
   },()=>toast('Se perdió la conexión con los datos guardados.')));
-  if(uidViewer)try{const s=await db.doc('data/users/'+uidViewer+'/biblia').get();if(s.exists){marks={...s.data().marks};ls.set('ccp.marcas',marks)}}catch(e){}
+  let r=null;try{r=await restoreAcct()}catch(e){}
+  if(r)setAcct(r,true);
+  else showAuth(MODE==='server'&&srvInfo&&!srvInfo.hayAdmin?'Todavía no hay administrador. Configúralo en el archivo .env del servidor (ver la guía).':'');
+  if(db&&uidViewer)try{const s=await db.doc('data/users/'+uidViewer+'/biblia').get();if(s.exists){marks={...s.data().marks};ls.set('ccp.marcas',marks)}}catch(e){}
 })();
 })();
 </script>
